@@ -6,7 +6,7 @@ namespace FormalQuantization
 
 abbrev Vec (length : ℕ) := Fin length → ℚ
 
-def relu {length : ℕ} (vector : Vec length) : Vec length :=
+def Vec.relu {length : ℕ} (vector : Vec length) : Vec length :=
   max vector 0
 
 abbrev Mat (rows cols : ℕ) := Matrix (Fin rows) (Fin cols) ℚ
@@ -18,8 +18,7 @@ structure Linear (inputDim outputDim : ℕ) where
 def Linear.forward
     {inputDim outputDim : ℕ}
     (linear : Linear inputDim outputDim)
-    (input : Vec inputDim) :
-      Vec outputDim :=
+    (input : Vec inputDim) : Vec outputDim :=
   (Matrix.mulVec linear.weight input) + linear.bias
 
 inductive Architecture : ℕ → ℕ → Type where
@@ -40,14 +39,25 @@ inductive Parameters :
   | empty {length : ℕ} : Parameters (Architecture.empty length)
   | linear
       {inputDim outputDim finalDim : ℕ}
-      (restArchitecture : Architecture outputDim finalDim)
+      {restArch : Architecture outputDim finalDim}
       (linearLayer : Linear inputDim outputDim)
-      (restParameters: Parameters restArchitecture) :
-    Parameters (Architecture.linear inputDim outputDim restArchitecture)
+      (restParams : Parameters restArch) :
+    Parameters (Architecture.linear inputDim outputDim restArch)
   | relu
       {length finalDim : ℕ}
-      (restArchitecture : Architecture length finalDim)
-      (restParameters: Parameters restArchitecture) :
-    Parameters (Architecture.relu restArchitecture)
+      {restArch : Architecture length finalDim}
+      (restParams : Parameters restArch) :
+    Parameters (Architecture.relu restArch)
+
+def Parameters.forward
+    {inputDim outputDim : ℕ}
+    {arch : Architecture inputDim outputDim}
+    (params : Parameters arch)
+    (input : Vec inputDim) : Vec outputDim :=
+  match params with
+  | Parameters.empty => input
+  | Parameters.linear linearLayer restParams =>
+      restParams.forward (linearLayer.forward input)
+  | Parameters.relu restParams => restParams.forward (Vec.relu input)
 
 end FormalQuantization
