@@ -18,19 +18,36 @@ structure Linear (inputDim outputDim : ℕ) where
 def Linear.forward
     {inputDim outputDim : ℕ}
     (linear : Linear inputDim outputDim)
-    (input : Vec inputDim) : Vec outputDim :=
+    (input : Vec inputDim) :
+      Vec outputDim :=
   (Matrix.mulVec linear.weight input) + linear.bias
 
 inductive Architecture : ℕ → ℕ → Type where
   | empty (length : ℕ) : Architecture length length
   | linear
-        (inputDim outputDim : ℕ)
-        {finalDim : ℕ}
-        (rest : Architecture outputDim finalDim) :
-      Architecture inputDim finalDim
+      (inputDim outputDim : ℕ)
+      {finalDim : ℕ}
+      (rest : Architecture outputDim finalDim) :
+    Architecture inputDim finalDim
   | relu
-        {length finalDim : ℕ}
-        (rest : Architecture length finalDim) :
-      Architecture length finalDim
+      {length finalDim : ℕ}
+      (rest : Architecture length finalDim) :
+    Architecture length finalDim
+
+inductive Parameters :
+    {inputDim outputDim : ℕ} →
+    Architecture inputDim outputDim → Type where
+  | empty {length : ℕ} : Parameters (Architecture.empty length)
+  | linear
+      {inputDim outputDim finalDim : ℕ}
+      (restArchitecture : Architecture outputDim finalDim)
+      (linearLayer : Linear inputDim outputDim)
+      (restParameters: Parameters restArchitecture) :
+    Parameters (Architecture.linear inputDim outputDim restArchitecture)
+  | relu
+      {length finalDim : ℕ}
+      (restArchitecture : Architecture length finalDim)
+      (restParameters: Parameters restArchitecture) :
+    Parameters (Architecture.relu restArchitecture)
 
 end FormalQuantization
