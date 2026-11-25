@@ -1,4 +1,5 @@
 import FormalQuantization.Network
+import FormalQuantization.Properties
 
 namespace FormalQuantization.MagnitudeBound
 
@@ -39,5 +40,32 @@ def propagateRelu
     {length : ℕ}
     (bound : ActivationBound length) : ActivationBound length :=
   bound
+
+theorem propagate_relu_holds
+    {length : ℕ}
+    (bound : ActivationBound length)
+    (original quantized : Vec length)
+    (h_bound_holds : bound.Holds original quantized) :
+    (propagateRelu bound).Holds (Vec.relu original) (Vec.relu quantized) := by
+
+  unfold ActivationBound.Holds at *
+  intro d
+  rcases h_bound_holds d with ⟨
+    h_magnitude_domain,
+    h_error_domain,
+    h_magnitude_bound,
+    h_error_bound
+  ⟩
+  clear h_bound_holds
+
+  repeat' constructor
+  . exact h_magnitude_domain
+  . exact h_error_domain
+  {
+    _
+  }
+  {
+    _
+  }
 
 end FormalQuantization.MagnitudeBound
