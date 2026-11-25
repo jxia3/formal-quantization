@@ -36,6 +36,17 @@ def propagateLinear
       |original.bias a - quantized.bias a|
   { magnitude, error }
 
+theorem propagate_linear_holds
+    {inputDim outputDim : ℕ}
+    (bound : ActivationBound inputDim)
+    (original quantized : Linear inputDim outputDim)
+    (originalInput quantizedInput : Vec inputDim)
+    (h_bound_holds : bound.Holds originalInput quantizedInput) :
+    (propagateLinear bound original quantized).Holds
+      (original.forward originalInput)
+      (quantized.forward quantizedInput) := by
+  sorry
+
 def propagateRelu
     {length : ℕ}
     (bound : ActivationBound length) : ActivationBound length :=
