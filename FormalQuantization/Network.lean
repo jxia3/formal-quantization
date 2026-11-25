@@ -40,7 +40,7 @@ inductive Parameters :
   | linear
       {inputDim outputDim finalDim : ℕ}
       {restArch : Architecture outputDim finalDim}
-      (linearLayer : Linear inputDim outputDim)
+      (layer : Linear inputDim outputDim)
       (restParams : Parameters restArch) :
     Parameters (Architecture.linear inputDim outputDim restArch)
   | relu
@@ -56,8 +56,8 @@ def Parameters.forward
     (input : Vec inputDim) : Vec outputDim :=
   match params with
   | Parameters.empty => input
-  | Parameters.linear linearLayer restParams =>
-      restParams.forward (linearLayer.forward input)
+  | Parameters.linear layer restParams =>
+      restParams.forward (layer.forward input)
   | Parameters.relu restParams => restParams.forward (Vec.relu input)
 
 end FormalQuantization

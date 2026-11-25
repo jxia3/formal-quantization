@@ -1,1 +1,2 @@
+import FormalQuantization.MagnitudeBound
 import FormalQuantization.Network
