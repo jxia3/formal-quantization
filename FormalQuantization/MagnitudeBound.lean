@@ -61,11 +61,9 @@ theorem propagate_relu_holds
   repeat' constructor
   . exact h_magnitude_domain
   . exact h_error_domain
-  {
-    _
-  }
-  {
-    _
-  }
+  . exact le_trans (Properties.relu_abs_bound (original d)) h_magnitude_bound
+  . exact le_trans
+      (Properties.relu_abs_diff_bound (original d) (quantized d))
+      h_error_bound
 
 end FormalQuantization.MagnitudeBound
