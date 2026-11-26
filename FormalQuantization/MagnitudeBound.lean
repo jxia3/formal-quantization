@@ -48,10 +48,12 @@ theorem propagate_linear_holds
   intro outputIndex
   simp only [forall_and] at h_bound_holds
   rcases h_bound_holds with ⟨h_magnitude_bound, h_error_bound⟩
-  simp [Linear.forward, Matrix.mulVec_apply_eq_sum, propagateLinear]
+  dsimp only [propagateLinear]
 
   apply And.intro
   {
+    simp [Linear.forward, Matrix.mulVec_apply_eq_sum]
+
     have h_sum_bound :
         |∑ d : Fin inputDim,
           original.weight outputIndex d * originalInput d| ≤
@@ -60,11 +62,40 @@ theorem propagate_linear_holds
       apply Properties.magnitude_sum_bound
       intro inputIndex _
       exact h_magnitude_bound inputIndex
+
     apply le_trans (abs_add_le _ _)
     exact add_le_add_left h_sum_bound |original.bias outputIndex|
   }
   {
-    _
+    have h_weight_error :
+        |∑ d : Fin inputDim,
+          (original.weight outputIndex d - quantized.weight outputIndex d) *
+          originalInput d| ≤
+        ∑ d : Fin inputDim,
+          |original.weight outputIndex d - quantized.weight outputIndex d| *
+          bound.magnitude d := by
+      apply Properties.magnitude_sum_bound
+      intro inputIndex _
+      exact h_magnitude_bound inputIndex
+
+    have h_input_error :
+        |∑ d : Fin inputDim,
+          quantized.weight outputIndex d
+          * (originalInput d - quantizedInput d)| ≤
+        ∑ d : Fin inputDim,
+          |quantized.weight outputIndex d| * bound.error d := by
+      apply Properties.magnitude_sum_bound
+      intro inputIndex _
+      exact h_error_bound inputIndex
+
+    rw [←Pi.sub_apply, Properties.linear_forward_diff]
+    simp [Matrix.mulVec_apply_eq_sum]
+    rw [add_sub_assoc]
+
+    apply le_trans (abs_add_le _ _)
+    apply add_le_add_left
+    apply le_trans (abs_add_le _ _)
+    exact add_le_add h_weight_error h_input_error
   }
 
 def propagateRelu
