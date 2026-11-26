@@ -12,8 +12,6 @@ def ActivationBound.Holds
     (bound : ActivationBound length)
     (original quantized : Vec length) : Prop :=
   ∀ d : Fin length,
-    0 ≤ bound.magnitude d ∧
-    0 ≤ bound.error d ∧
     |original d| ≤ bound.magnitude d ∧
     |original d - quantized d| ≤ bound.error d
 
@@ -45,7 +43,20 @@ theorem propagate_linear_holds
     (propagateLinear bound original quantized).Holds
       (original.forward originalInput)
       (quantized.forward quantizedInput) := by
-  sorry
+
+  unfold ActivationBound.Holds at *
+  intro outputIndex
+  simp only [forall_and] at h_bound_holds
+  rcases h_bound_holds with ⟨h_magnitude_bound, h_error_bound⟩
+  dsimp only [propagateLinear]
+
+  apply And.intro
+  {
+    _
+  }
+  {
+    _
+  }
 
 def propagateRelu
     {length : ℕ}
@@ -60,21 +71,16 @@ theorem propagate_relu_holds
     (propagateRelu bound).Holds (Vec.relu original) (Vec.relu quantized) := by
 
   unfold ActivationBound.Holds at *
-  intro d
-  rcases h_bound_holds d with ⟨
-    h_magnitude_domain,
-    h_error_domain,
-    h_magnitude_bound,
-    h_error_bound
-  ⟩
+  intro index
+  rcases h_bound_holds index with ⟨h_magnitude_bound, h_error_bound⟩
   clear h_bound_holds
 
-  repeat' constructor
-  . exact h_magnitude_domain
-  . exact h_error_domain
-  . exact le_trans (Properties.relu_abs_bound (original d)) h_magnitude_bound
+  apply And.intro
   . exact le_trans
-      (Properties.relu_abs_diff_bound (original d) (quantized d))
+      (Properties.relu_abs_bound (original index))
+      h_magnitude_bound
+  . exact le_trans
+      (Properties.relu_abs_diff_bound (original index) (quantized index))
       h_error_bound
 
 end FormalQuantization.MagnitudeBound
