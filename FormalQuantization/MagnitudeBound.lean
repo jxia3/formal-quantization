@@ -48,11 +48,20 @@ theorem propagate_linear_holds
   intro outputIndex
   simp only [forall_and] at h_bound_holds
   rcases h_bound_holds with ⟨h_magnitude_bound, h_error_bound⟩
-  dsimp only [propagateLinear]
+  simp [Linear.forward, Matrix.mulVec_apply_eq_sum, propagateLinear]
 
   apply And.intro
   {
-    _
+    have h_sum_bound :
+        |∑ d : Fin inputDim,
+          original.weight outputIndex d * originalInput d| ≤
+        ∑ d : Fin inputDim,
+          |original.weight outputIndex d| * bound.magnitude d := by
+      apply Properties.magnitude_sum_bound
+      intro inputIndex _
+      exact h_magnitude_bound inputIndex
+    apply le_trans (abs_add_le _ _)
+    exact add_le_add_left h_sum_bound |original.bias outputIndex|
   }
   {
     _
