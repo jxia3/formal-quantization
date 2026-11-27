@@ -52,8 +52,6 @@ theorem propagate_linear_holds
 
   apply And.intro
   {
-    simp [Linear.forward, Matrix.mulVec_apply_eq_sum]
-
     have h_sum_bound :
         |∑ d : Fin inputDim,
           original.weight outputIndex d * originalInput d| ≤
@@ -63,6 +61,7 @@ theorem propagate_linear_holds
       intro inputIndex _
       exact h_magnitude_bound inputIndex
 
+    simp [Linear.forward, Matrix.mulVec_apply_eq_sum]
     apply le_trans (abs_add_le _ _)
     exact add_le_add_left h_sum_bound |original.bias outputIndex|
   }
@@ -149,6 +148,33 @@ theorem propagate_network_holds
     (propagateNetwork bound original quantized).Holds
       (original.forward originalInput)
       (quantized.forward quantizedInput) := by
-  sorry
+  match original, quantized with
+
+  | .empty, .empty =>
+      simp only [propagateNetwork, Parameters.forward]
+      exact h_bound_holds
+
+  | .linear originalLayer originalRest,
+    .linear quantizedLayer quantizedRest =>
+      have h_layer_holds := propagate_linear_holds
+        bound
+        originalLayer
+        quantizedLayer
+        originalInput
+        quantizedInput
+        h_bound_holds
+      simp only [propagateNetwork, Parameters.forward]
+      apply propagate_network_holds
+      exact h_layer_holds
+
+  | .relu originalRest, .relu quantizedRest =>
+      have h_layer_holds := propagate_relu_holds
+        bound
+        originalInput
+        quantizedInput
+        h_bound_holds
+      simp only [propagateNetwork, Parameters.forward]
+      apply propagate_network_holds
+      exact h_layer_holds
 
 end FormalQuantization.MagnitudeBound
