@@ -181,16 +181,32 @@ structure InputDomain (length : ℕ) where
   lowerBound : Vec length
   upperBound : Vec length
 
+def InputDomain.bound
+    {length : ℕ}
+    (domain : InputDomain length) : ActivationBound length :=
+  {
+    magnitude := fun d => max |domain.lowerBound d| |domain.upperBound d|,
+    error := fun _ => 0,
+  }
+
 def bound
     {inputDim outputDim : ℕ}
     {arch : Architecture inputDim outputDim}
     (domain : InputDomain inputDim)
     (original quantized : Parameters arch) : ℚ :=
-  let inputBound : ActivationBound inputDim := {
-    magnitude := fun d => max |domain.lowerBound d| |domain.upperBound d|,
-    error := fun _ => 0,
-  }
-  let outputBound := propagateNetwork inputBound original quantized
+  let outputBound := propagateNetwork domain.bound original quantized
   (Finset.univ : Finset (Fin outputDim)).fold max 0 outputBound.error
+
+theorem bound_holds
+    {inputDim outputDim : ℕ}
+    {arch : Architecture inputDim outputDim}
+    (domain : InputDomain inputDim)
+    (original quantized : Parameters arch)
+    (input : Vec inputDim)
+    (h_input_domain : input ∈ Set.Icc domain.lowerBound domain.upperBound)
+    (index : Fin outputDim) :
+    |original.forward input index - quantized.forward input index|
+      ≤ bound domain original quantized := by
+  sorry
 
 end FormalQuantization.MagnitudeBound
