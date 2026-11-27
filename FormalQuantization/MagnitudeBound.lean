@@ -123,4 +123,32 @@ theorem propagate_relu_holds
       (Properties.relu_abs_diff_bound (original index) (quantized index))
       h_error_bound
 
+def propagateNetwork
+    {inputDim outputDim : ℕ}
+    {arch : Architecture inputDim outputDim}
+    (bound : ActivationBound inputDim)
+    (original quantized : Parameters arch) : ActivationBound outputDim :=
+  match original, quantized with
+  | .empty, .empty => bound
+  | .linear originalLayer originalRest,
+    .linear quantizedLayer quantizedRest =>
+      propagateNetwork
+        (propagateLinear bound originalLayer quantizedLayer)
+        originalRest
+        quantizedRest
+  | .relu originalRest, .relu quantizedRest =>
+      propagateNetwork (propagateRelu bound) originalRest quantizedRest
+
+theorem propagate_network_holds
+    {inputDim outputDim : ℕ}
+    {arch : Architecture inputDim outputDim}
+    (bound : ActivationBound inputDim)
+    (original quantized : Parameters arch)
+    (originalInput quantizedInput : Vec inputDim)
+    (h_bound_holds : bound.Holds originalInput quantizedInput) :
+    (propagateNetwork bound original quantized).Holds
+      (original.forward originalInput)
+      (quantized.forward quantizedInput) := by
+  sorry
+
 end FormalQuantization.MagnitudeBound
