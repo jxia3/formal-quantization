@@ -177,4 +177,20 @@ theorem propagate_network_holds
       apply propagate_network_holds
       exact h_layer_holds
 
+structure InputDomain (length : ℕ) where
+  lowerBound : Vec length
+  upperBound : Vec length
+
+def bound
+    {inputDim outputDim : ℕ}
+    {arch : Architecture inputDim outputDim}
+    (domain : InputDomain inputDim)
+    (original quantized : Parameters arch) : ℚ :=
+  let inputBound : ActivationBound inputDim := {
+    magnitude := fun d => max |domain.lowerBound d| |domain.upperBound d|,
+    error := fun _ => 0,
+  }
+  let outputBound := propagateNetwork inputBound original quantized
+  (Finset.univ : Finset (Fin outputDim)).fold max 0 outputBound.error
+
 end FormalQuantization.MagnitudeBound
