@@ -208,7 +208,7 @@ theorem bound_holds
     |original.forward input index - quantized.forward input index|
       ≤ bound domain original quantized := by
 
-  have h_initial_holds : domain.bound.Holds input input := by
+  have h_input_holds : domain.bound.Holds input input := by
     unfold ActivationBound.Holds
     intro d
     apply And.intro
@@ -223,7 +223,7 @@ theorem bound_holds
     quantized
     input
     input
-    h_initial_holds
+    h_input_holds
 
   apply le_trans (h_output_holds index).right
   unfold bound
