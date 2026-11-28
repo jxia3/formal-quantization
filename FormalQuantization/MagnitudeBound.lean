@@ -207,6 +207,31 @@ theorem bound_holds
     (index : Fin outputDim) :
     |original.forward input index - quantized.forward input index|
       ≤ bound domain original quantized := by
-  sorry
+
+  have h_initial_holds : domain.bound.Holds input input := by
+    unfold ActivationBound.Holds
+    intro d
+    apply And.intro
+    . exact abs_le_max_abs_abs
+        ((Set.mem_Icc.mp h_input_domain).left d)
+        ((Set.mem_Icc.mp h_input_domain).right d)
+    . simp [InputDomain.bound]
+
+  have h_output_holds := propagate_network_holds
+    domain.bound
+    original
+    quantized
+    input
+    input
+    h_initial_holds
+
+  apply le_trans (h_output_holds index).right
+  unfold bound
+  apply (Finset.le_fold_max _).mpr
+  right
+  use index
+  apply And.intro
+  . exact Finset.mem_univ index
+  . exact le_refl _
 
 end FormalQuantization.MagnitudeBound
