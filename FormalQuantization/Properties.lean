@@ -1,8 +1,13 @@
-import Mathlib.Algebra.Order.Group.MinMax
-import Mathlib.Algebra.Order.Ring.Rat
-import Mathlib.Tactic.Abel
+module
 
-import FormalQuantization.Network
+public import Mathlib.Algebra.Order.Group.MinMax
+public import Mathlib.Algebra.Order.Ring.Abs
+public import Mathlib.Algebra.Order.Ring.Rat
+public import Mathlib.Tactic.Abel
+
+public import FormalQuantization.Network
+
+@[expose] public section
 
 namespace FormalQuantization.Properties
 

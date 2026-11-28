@@ -1,5 +1,9 @@
-import FormalQuantization.Network
-import FormalQuantization.Properties
+module
+
+public import FormalQuantization.Network
+public import FormalQuantization.Properties
+
+@[expose] public section
 
 namespace FormalQuantization.MagnitudeBound
 
@@ -178,14 +182,14 @@ theorem propagate_network_holds
       exact h_layer_holds
 
 structure InputDomain (length : ℕ) where
-  lowerBound : Vec length
-  upperBound : Vec length
+  lower : Vec length
+  upper : Vec length
 
 def InputDomain.bound
     {length : ℕ}
     (domain : InputDomain length) : ActivationBound length :=
   {
-    magnitude := fun d => max |domain.lowerBound d| |domain.upperBound d|,
+    magnitude := fun d => max |domain.lower d| |domain.upper d|,
     error := fun _ => 0,
   }
 
@@ -203,7 +207,7 @@ theorem bound_holds
     (domain : InputDomain inputDim)
     (original quantized : Parameters arch)
     (input : Vec inputDim)
-    (h_input_domain : input ∈ Set.Icc domain.lowerBound domain.upperBound)
+    (h_input_domain : input ∈ Set.Icc domain.lower domain.upper)
     (index : Fin outputDim) :
     |original.forward input index - quantized.forward input index|
       ≤ bound domain original quantized := by

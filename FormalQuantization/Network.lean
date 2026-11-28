@@ -1,6 +1,10 @@
-import Mathlib.Data.Matrix.Mul
-import Mathlib.Data.Rat.Init
-import Mathlib.LinearAlgebra.Matrix.Notation
+module
+
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Data.Rat.Init
+public import Mathlib.LinearAlgebra.Matrix.Notation
+
+@[expose] public section
 
 namespace FormalQuantization
 
