@@ -64,4 +64,8 @@ def Parameters.forward
       restParams.forward (layer.forward input)
   | Parameters.relu restParams => restParams.forward (Vec.relu input)
 
+structure InputDomain (length : ℕ) where
+  lower : Vec length
+  upper : Vec length
+
 end FormalQuantization

@@ -63,4 +63,14 @@ def propagation : BoundPropagation where
   propagateRelu := propagateRelu
   propagate_relu_holds := propagate_relu_holds
 
+def convert_domain
+    {length : ℕ}
+    (domain : InputDomain length) : ActivationBound length :=
+  {
+    activationLower := domain.lower,
+    activationUpper := domain.upper,
+    errorLower := fun _ => 0,
+    errorUpper := fun _ => 0,
+  }
+
 end FormalQuantization.IntervalBound

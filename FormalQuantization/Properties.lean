@@ -3,7 +3,7 @@ module
 public import Mathlib.Algebra.Order.Group.MinMax
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Algebra.Order.Ring.Rat
-public import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Abel
 
 public import FormalQuantization.Network
 
