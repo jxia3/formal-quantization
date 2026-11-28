@@ -9,10 +9,10 @@ public import FormalQuantization.Properties
 namespace FormalQuantization.IntervalBound
 
 structure ActivationBound (length : ℕ) where
-  activationLower: Vec length
-  activationUpper: Vec length
-  errorLower: Vec length
-  errorUpper: Vec length
+  activationLower : Vec length
+  activationUpper : Vec length
+  errorLower : Vec length
+  errorUpper : Vec length
 
 def ActivationBound.Holds
     {length : ℕ}
