@@ -1,5 +1,6 @@
 module
 
+public import FormalQuantization.BoundPropagation
 public import FormalQuantization.Network
 public import FormalQuantization.Properties
 
@@ -126,60 +127,13 @@ theorem propagate_relu_holds
       (Properties.relu_abs_diff_bound (original index) (quantized index))
       h_error_bound
 
-def propagateNetwork
-    {inputDim outputDim : ℕ}
-    {arch : Architecture inputDim outputDim}
-    (bound : ActivationBound inputDim)
-    (original quantized : Parameters arch) : ActivationBound outputDim :=
-  match original, quantized with
-  | .empty, .empty => bound
-  | .linear originalLayer originalRest,
-    .linear quantizedLayer quantizedRest =>
-      propagateNetwork
-        (propagateLinear bound originalLayer quantizedLayer)
-        originalRest
-        quantizedRest
-  | .relu originalRest, .relu quantizedRest =>
-      propagateNetwork (propagateRelu bound) originalRest quantizedRest
-
-theorem propagate_network_holds
-    {inputDim outputDim : ℕ}
-    {arch : Architecture inputDim outputDim}
-    (bound : ActivationBound inputDim)
-    (original quantized : Parameters arch)
-    (originalInput quantizedInput : Vec inputDim)
-    (h_bound_holds : bound.Holds originalInput quantizedInput) :
-    (propagateNetwork bound original quantized).Holds
-      (original.forward originalInput)
-      (quantized.forward quantizedInput) := by
-  match original, quantized with
-
-  | .empty, .empty =>
-      simp only [propagateNetwork, Parameters.forward]
-      exact h_bound_holds
-
-  | .linear originalLayer originalRest,
-    .linear quantizedLayer quantizedRest =>
-      have h_layer_holds := propagate_linear_holds
-        bound
-        originalLayer
-        quantizedLayer
-        originalInput
-        quantizedInput
-        h_bound_holds
-      simp only [propagateNetwork, Parameters.forward]
-      apply propagate_network_holds
-      exact h_layer_holds
-
-  | .relu originalRest, .relu quantizedRest =>
-      have h_layer_holds := propagate_relu_holds
-        bound
-        originalInput
-        quantizedInput
-        h_bound_holds
-      simp only [propagateNetwork, Parameters.forward]
-      apply propagate_network_holds
-      exact h_layer_holds
+def propagation : BoundPropagation where
+  State := ActivationBound
+  Holds := ActivationBound.Holds
+  propagateLinear := propagateLinear
+  propagate_linear_holds := propagate_linear_holds
+  propagateRelu := propagateRelu
+  propagate_relu_holds := propagate_relu_holds
 
 structure InputDomain (length : ℕ) where
   lower : Vec length
@@ -198,7 +152,10 @@ def bound
     {arch : Architecture inputDim outputDim}
     (domain : InputDomain inputDim)
     (original quantized : Parameters arch) : ℚ :=
-  let outputBound := propagateNetwork domain.bound original quantized
+  let outputBound := propagation.propagateNetwork
+    domain.bound
+    original
+    quantized
   (Finset.univ : Finset (Fin outputDim)).fold max 0 outputBound.error
 
 theorem bound_holds
@@ -221,7 +178,7 @@ theorem bound_holds
         ((Set.mem_Icc.mp h_input_domain).right d)
     . simp [InputDomain.bound]
 
-  have h_output_holds := propagate_network_holds
+  have h_output_holds := propagation.propagate_network_holds
     domain.bound
     original
     quantized
