@@ -138,10 +138,10 @@ def propagateRelu
     {length : ℕ}
     (bound : ActivationBound length) : ActivationBound length :=
   {
-    activationLower := fun d => max (bound.activationLower d) 0
-    activationUpper := fun d => max (bound.activationUpper d) 0
-    errorLower := fun d => min (bound.errorLower d) 0
-    errorUpper := fun d => max (bound.errorUpper d) 0
+    activationLower := fun d => max (bound.activationLower d) 0,
+    activationUpper := fun d => max (bound.activationUpper d) 0,
+    errorLower := fun d => min (bound.errorLower d) 0,
+    errorUpper := fun d => max (bound.errorUpper d) 0,
   }
 
 theorem propagate_relu_holds
