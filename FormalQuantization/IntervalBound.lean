@@ -150,7 +150,30 @@ theorem propagate_relu_holds
     (original quantized : Vec length)
     (h_bound_holds : bound.Holds original quantized) :
     (propagateRelu bound).Holds (Vec.relu original) (Vec.relu quantized) := by
-  sorry
+
+  unfold ActivationBound.Holds at *
+  intro d
+  rcases h_bound_holds d with ⟨
+    h_activation_lower,
+    h_activation_upper,
+    h_error_lower,
+    h_error_upper
+  ⟩
+  dsimp only [propagateRelu]
+
+  have h_diff_bounds := Properties.relu_diff_bounds
+    (original d)
+    (quantized d)
+
+  repeat' apply And.intro
+  . exact max_le_max h_activation_lower le_rfl
+  · exact max_le_max h_activation_upper le_rfl
+  · exact le_trans
+      (min_le_min h_error_lower le_rfl)
+      h_diff_bounds.left
+  · exact le_trans
+      h_diff_bounds.right
+      (max_le_max h_error_upper le_rfl)
 
 def propagation : BoundPropagation where
   State := ActivationBound
