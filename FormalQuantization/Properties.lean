@@ -4,6 +4,8 @@ public import Mathlib.Algebra.Order.Group.MinMax
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.SplitIfs
 
 public import FormalQuantization.Network
 
@@ -101,6 +103,15 @@ theorem relu_abs_bound (value : ℚ) : |max value 0| ≤ |value| := by
 theorem relu_abs_diff_bound (first second : ℚ) :
     |max first 0 - max second 0| ≤ |first - second| := by
   exact abs_max_sub_max_le_abs first second 0
+
+theorem relu_diff_bounds (first second : ℚ) :
+    min (first - second) 0 ≤ max first 0 - max second 0 ∧
+    max first 0 - max second 0 ≤ max (first - second) 0 := by
+  apply And.intro
+  . simp only [min_def, max_def]
+    split_ifs <;> linarith
+  . simp only [max_def]
+    split_ifs <;> linarith
 
 theorem linear_forward_diff
     {inputDim outputDim : ℕ}
