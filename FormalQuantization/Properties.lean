@@ -95,16 +95,16 @@ theorem sum_range_bounds
       (h_bound d).right).right
   }
 
-theorem relu_abs_bound (value : ℚ) : |max value 0| ≤ |value| := by
+theorem relu_absolute_bound (value : ℚ) : |max value 0| ≤ |value| := by
   cases le_total value 0 with
   | inl h_negative => simp [h_negative]
   | inr h_positive => simp [h_positive]
 
-theorem relu_abs_diff_bound (first second : ℚ) :
+theorem relu_absolute_difference_bound (first second : ℚ) :
     |max first 0 - max second 0| ≤ |first - second| := by
   exact abs_max_sub_max_le_abs first second 0
 
-theorem relu_diff_bounds (first second : ℚ) :
+theorem relu_difference_bounds (first second : ℚ) :
     min (first - second) 0 ≤ max first 0 - max second 0 ∧
     max first 0 - max second 0 ≤ max (first - second) 0 := by
   apply And.intro
@@ -113,7 +113,7 @@ theorem relu_diff_bounds (first second : ℚ) :
   . simp only [max_def]
     split_ifs <;> linarith
 
-theorem linear_forward_diff
+theorem linear_forward_difference
     {inputDim outputDim : ℕ}
     (original quantized : Linear inputDim outputDim)
     (first second : Vec inputDim) :

@@ -1,5 +1,8 @@
 module
 
+public import Mathlib.Algebra.Group.TransferInstance
+public import Mathlib.Algebra.Module.TransferInstance
+
 public import FormalQuantization.Network
 
 @[expose] public section
@@ -14,16 +17,26 @@ def AffineExpression.constant
     {length : ℕ}
     (value : ℚ) : AffineExpression length :=
   {
-    weights := fun _ => 0,
-    bias := value,
+    weights := fun _ => 0
+    bias := value
   }
 
 def AffineExpression.variable
     {length : ℕ}
     (index : Fin length) : AffineExpression length :=
   {
-    weights := fun d => if d = index then 1 else 0,
-    bias := 0,
+    weights := fun d => if d = index then 1 else 0
+    bias := 0
   }
+
+def AffineExpression.toPair
+    {length : ℕ} : AffineExpression length ≃ (Vec length × ℚ) where
+  toFun expression := (expression.weights, expression.bias)
+  invFun pair := {
+    weights := pair.fst
+    bias := pair.snd
+  }
+  left_inv := by intro _; rfl
+  right_inv := by intro _; rfl
 
 end FormalQuantization

@@ -87,7 +87,7 @@ theorem propagate_linear_holds
       intro inputIndex _
       exact h_error_bound inputIndex
 
-    rw [←Pi.sub_apply, Properties.linear_forward_diff]
+    rw [←Pi.sub_apply, Properties.linear_forward_difference]
     simp [Matrix.mulVec_apply_eq_sum, add_sub_assoc]
     apply le_trans (abs_add_le _ _)
     apply add_le_add_left
@@ -114,10 +114,12 @@ theorem propagate_relu_holds
 
   apply And.intro
   . exact le_trans
-      (Properties.relu_abs_bound (original index))
+      (Properties.relu_absolute_bound (original index))
       h_magnitude_bound
   . exact le_trans
-      (Properties.relu_abs_diff_bound (original index) (quantized index))
+      (Properties.relu_absolute_difference_bound
+        (original index)
+        (quantized index))
       h_error_bound
 
 def propagation : BoundPropagation Unit ActivationBound where
@@ -145,8 +147,8 @@ def convert_domain
     {length : ℕ}
     (domain : InputDomain length) : ActivationBound length :=
   {
-    magnitude := fun d => max |domain.lower d| |domain.upper d|,
-    error := fun _ => 0,
+    magnitude := fun d => max |domain.lower d| |domain.upper d|
+    error := fun _ => 0
   }
 
 def bound

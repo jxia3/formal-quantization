@@ -120,7 +120,7 @@ theorem propagate_linear_holds
       (original.forward originalInput)
       (quantized.forward quantizedInput)
       outputIndex]
-    rw [Properties.linear_forward_diff]
+    rw [Properties.linear_forward_difference]
     simp [Matrix.mulVec_apply_eq_sum, add_sub_assoc]
     exact add_le_add h_weight_error.left h_input_error.left
   }
@@ -129,7 +129,7 @@ theorem propagate_linear_holds
       (original.forward originalInput)
       (quantized.forward quantizedInput)
       outputIndex]
-    rw [Properties.linear_forward_diff]
+    rw [Properties.linear_forward_difference]
     simp [Matrix.mulVec_apply_eq_sum, add_sub_assoc]
     exact add_le_add h_weight_error.right h_input_error.right
   }
@@ -138,10 +138,10 @@ def propagateRelu
     {length : ℕ}
     (bound : ActivationBound length) : ActivationBound length :=
   {
-    activationLower := fun d => max (bound.activationLower d) 0,
-    activationUpper := fun d => max (bound.activationUpper d) 0,
-    errorLower := fun d => min (bound.errorLower d) 0,
-    errorUpper := fun d => max (bound.errorUpper d) 0,
+    activationLower := fun d => max (bound.activationLower d) 0
+    activationUpper := fun d => max (bound.activationUpper d) 0
+    errorLower := fun d => min (bound.errorLower d) 0
+    errorUpper := fun d => max (bound.errorUpper d) 0
   }
 
 theorem propagate_relu_holds
@@ -161,7 +161,7 @@ theorem propagate_relu_holds
   ⟩
   dsimp only [propagateRelu]
 
-  have h_diff_bounds := Properties.relu_diff_bounds
+  have h_difference_bounds := Properties.relu_difference_bounds
     (original d)
     (quantized d)
 
@@ -170,9 +170,9 @@ theorem propagate_relu_holds
   · exact max_le_max h_activation_upper le_rfl
   · exact le_trans
       (min_le_min h_error_lower le_rfl)
-      h_diff_bounds.left
+      h_difference_bounds.left
   · exact le_trans
-      h_diff_bounds.right
+      h_difference_bounds.right
       (max_le_max h_error_upper le_rfl)
 
 def propagation : BoundPropagation Unit ActivationBound where
@@ -200,10 +200,10 @@ def convert_domain
     {length : ℕ}
     (domain : InputDomain length) : ActivationBound length :=
   {
-    activationLower := domain.lower,
-    activationUpper := domain.upper,
-    errorLower := fun _ => 0,
-    errorUpper := fun _ => 0,
+    activationLower := domain.lower
+    activationUpper := domain.upper
+    errorLower := fun _ => 0
+    errorUpper := fun _ => 0
   }
 
 def bound
