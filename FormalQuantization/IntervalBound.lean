@@ -85,8 +85,54 @@ theorem propagate_linear_holds
     h_error_lower,
     h_error_upper
   ⟩
+  dsimp only [propagateLinear]
 
-  _
+  have h_activation_bounds := Properties.sum_range_bounds
+    (original.weight outputIndex)
+    originalInput
+    bound.activationLower
+    bound.activationUpper
+    (fun d => And.intro (h_activation_lower d) (h_activation_upper d))
+  have h_weight_error := Properties.sum_range_bounds
+    (fun d => original.weight outputIndex d - quantized.weight outputIndex d)
+    originalInput
+    bound.activationLower
+    bound.activationUpper
+    (fun d => And.intro (h_activation_lower d) (h_activation_upper d))
+  have h_input_error := Properties.sum_range_bounds
+    (quantized.weight outputIndex)
+    (originalInput - quantizedInput)
+    bound.errorLower
+    bound.errorUpper
+    (fun d => And.intro (h_error_lower d) (h_error_upper d))
+
+  repeat' apply And.intro
+  {
+    simp [Linear.forward, Matrix.mulVec_apply_eq_sum]
+    exact h_activation_bounds.left
+  }
+  {
+    simp [Linear.forward, Matrix.mulVec_apply_eq_sum]
+    exact h_activation_bounds.right
+  }
+  {
+    rw [←Pi.sub_apply
+      (original.forward originalInput)
+      (quantized.forward quantizedInput)
+      outputIndex]
+    rw [Properties.linear_forward_diff]
+    simp [Matrix.mulVec_apply_eq_sum, add_sub_assoc]
+    exact add_le_add h_weight_error.left h_input_error.left
+  }
+  {
+    rw [←Pi.sub_apply
+      (original.forward originalInput)
+      (quantized.forward quantizedInput)
+      outputIndex]
+    rw [Properties.linear_forward_diff]
+    simp [Matrix.mulVec_apply_eq_sum, add_sub_assoc]
+    exact add_le_add h_weight_error.right h_input_error.right
+  }
 
 def propagateRelu
     {length : ℕ}

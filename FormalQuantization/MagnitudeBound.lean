@@ -53,7 +53,7 @@ theorem propagate_linear_holds
 
   apply And.intro
   {
-    have h_sum_bound :
+    have h_activation_bound :
         |∑ d : Fin inputDim, original.weight outputIndex d * originalInput d| ≤
         ∑ d : Fin inputDim,
           |original.weight outputIndex d| * bound.magnitude d := by
@@ -63,7 +63,7 @@ theorem propagate_linear_holds
 
     simp [Linear.forward, Matrix.mulVec_apply_eq_sum]
     apply le_trans (abs_add_le _ _)
-    exact add_le_add_left h_sum_bound |original.bias outputIndex|
+    exact add_le_add_left h_activation_bound |original.bias outputIndex|
   }
   {
     have h_weight_error :
@@ -88,9 +88,7 @@ theorem propagate_linear_holds
       exact h_error_bound inputIndex
 
     rw [←Pi.sub_apply, Properties.linear_forward_diff]
-    simp [Matrix.mulVec_apply_eq_sum]
-    rw [add_sub_assoc]
-
+    simp [Matrix.mulVec_apply_eq_sum, add_sub_assoc]
     apply le_trans (abs_add_le _ _)
     apply add_le_add_left
     apply le_trans (abs_add_le _ _)
