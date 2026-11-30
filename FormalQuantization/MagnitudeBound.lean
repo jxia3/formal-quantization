@@ -120,13 +120,26 @@ theorem propagate_relu_holds
       (Properties.relu_abs_diff_bound (original index) (quantized index))
       h_error_bound
 
-def propagation : BoundPropagation where
-  State := ActivationBound
-  Holds := ActivationBound.Holds
+def propagation : BoundPropagation Unit ActivationBound where
+  Holds := fun _ bound original quantized =>
+    ActivationBound.Holds bound original quantized
+
   propagateLinear := propagateLinear
-  propagate_linear_holds := propagate_linear_holds
+
+  propagate_linear_holds :=
+    fun _ bound original quantized originalInput quantizedInput h_bound_holds =>
+      propagate_linear_holds
+        bound
+        original
+        quantized
+        originalInput
+        quantizedInput
+        h_bound_holds
+
   propagateRelu := propagateRelu
-  propagate_relu_holds := propagate_relu_holds
+
+  propagate_relu_holds := fun _ bound original quantized h_bound_holds =>
+    propagate_relu_holds bound original quantized h_bound_holds
 
 def convert_domain
     {length : ℕ}
@@ -168,6 +181,7 @@ theorem bound_holds
     . simp [convert_domain]
 
   have h_output_holds := propagation.propagate_network_holds
+    ()
     (convert_domain domain)
     original
     quantized

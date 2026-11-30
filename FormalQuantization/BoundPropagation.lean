@@ -6,11 +6,10 @@ public import FormalQuantization.Network
 
 namespace FormalQuantization
 
-structure BoundPropagation where
-  State (length : ℕ) : Type
-
+structure BoundPropagation (Context : Type) (State : ℕ → Type) where
   Holds
     {length : ℕ}
+    (context : Context)
     (state : State length)
     (original quantized : Vec length) : Prop
 
@@ -21,11 +20,14 @@ structure BoundPropagation where
 
   propagate_linear_holds
     {inputDim outputDim : ℕ}
+    (context : Context)
     (state : State inputDim)
     (original quantized : Linear inputDim outputDim)
     (originalInput quantizedInput : Vec inputDim)
-    (h_state_holds : Holds state originalInput quantizedInput) :
-    Holds (propagateLinear state original quantized)
+    (h_state_holds : Holds context state originalInput quantizedInput) :
+    Holds
+      context
+      (propagateLinear state original quantized)
       (original.forward originalInput)
       (quantized.forward quantizedInput)
 
@@ -35,17 +37,20 @@ structure BoundPropagation where
 
   propagate_relu_holds
     {length : ℕ}
+    (context : Context)
     (state : State length)
     (original quantized : Vec length)
-    (h_state_holds : Holds state original quantized) :
-    Holds (propagateRelu state) (Vec.relu original) (Vec.relu quantized)
+    (h_state_holds : Holds context state original quantized) :
+    Holds context (propagateRelu state) (Vec.relu original) (Vec.relu quantized)
 
 def BoundPropagation.propagateNetwork
+    {Context : Type}
+    {State : ℕ → Type}
     {inputDim outputDim : ℕ}
     {arch : Architecture inputDim outputDim}
-    (propagation : BoundPropagation)
-    (state : propagation.State inputDim)
-    (original quantized : Parameters arch) : propagation.State outputDim :=
+    (propagation : BoundPropagation Context State)
+    (state : State inputDim)
+    (original quantized : Parameters arch) : State outputDim :=
   match original, quantized with
   | .empty, .empty => state
   | .linear originalLayer originalRest,
@@ -61,14 +66,19 @@ def BoundPropagation.propagateNetwork
         quantizedRest
 
 theorem BoundPropagation.propagate_network_holds
+    {Context : Type}
+    {State : ℕ → Type}
     {inputDim outputDim : ℕ}
     {arch : Architecture inputDim outputDim}
-    (propagation : BoundPropagation)
-    (state : propagation.State inputDim)
+    (propagation : BoundPropagation Context State)
+    (context : Context)
+    (state : State inputDim)
     (original quantized : Parameters arch)
     (originalInput quantizedInput : Vec inputDim)
-    (h_state_holds : propagation.Holds state originalInput quantizedInput) :
+    (h_state_holds :
+      propagation.Holds context state originalInput quantizedInput) :
     propagation.Holds
+      context
       (propagation.propagateNetwork state original quantized)
       (original.forward originalInput)
       (quantized.forward quantizedInput) := by
@@ -81,6 +91,7 @@ theorem BoundPropagation.propagate_network_holds
   | .linear originalLayer originalRest,
     .linear quantizedLayer quantizedRest =>
       have h_layer_holds := propagation.propagate_linear_holds
+        context
         state
         originalLayer
         quantizedLayer
@@ -93,6 +104,7 @@ theorem BoundPropagation.propagate_network_holds
 
   | .relu originalRest, .relu quantizedRest =>
       have h_layer_holds := propagation.propagate_relu_holds
+        context
         state
         originalInput
         quantizedInput
