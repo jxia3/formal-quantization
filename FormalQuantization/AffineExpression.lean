@@ -39,4 +39,10 @@ def AffineExpression.toPair
   left_inv := by intro _; rfl
   right_inv := by intro _; rfl
 
+instance {length : ℕ} : AddCommGroup (AffineExpression length) :=
+  AffineExpression.toPair.addCommGroup
+
+instance {length : ℕ} : Module ℚ (AffineExpression length) :=
+  AffineExpression.toPair.addEquiv.module ℚ
+
 end FormalQuantization
