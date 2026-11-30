@@ -11,11 +11,11 @@ public import FormalQuantization.Network
 
 namespace FormalQuantization.Properties
 
-theorem magnitude_sum_bound
+theorem sum_magnitude_bound
     {type : Type*}
     (set : Finset type)
     (weights values magnitude : type → ℚ)
-    (h_magnitude_bound : ∀ i ∈ set, |values i| ≤ magnitude i) :
+    (h_bound : ∀ i ∈ set, |values i| ≤ magnitude i) :
     |∑ i ∈ set, weights i * values i| ≤
       ∑ i ∈ set, |weights i| * magnitude i := by
   calc
@@ -27,8 +27,71 @@ theorem magnitude_sum_bound
       apply Finset.sum_le_sum
       intro index h_set_index
       exact mul_le_mul_of_nonneg_left
-        (h_magnitude_bound index h_set_index)
+        (h_bound index h_set_index)
         (abs_nonneg (weights index))
+
+theorem value_range_bounds
+    (weight value lower upper : ℚ)
+    (h_lower_bound : lower ≤ value)
+    (h_upper_bound : value ≤ upper) :
+    min (weight * lower) (weight * upper) ≤ weight * value ∧
+    weight * value ≤ max (weight * lower) (weight * upper) := by
+  cases le_total 0 weight with
+  | inl h_positive =>
+    apply And.intro
+    . exact (min_le_left _ _).trans
+        (mul_le_mul_of_nonneg_left h_lower_bound h_positive)
+    . exact (mul_le_mul_of_nonneg_left h_upper_bound h_positive).trans
+        (le_max_right _ _)
+  | inr h_negative =>
+    apply And.intro
+    . exact (min_le_right _ _).trans
+        (mul_le_mul_of_nonpos_left h_upper_bound h_negative)
+    . exact (mul_le_mul_of_nonpos_left h_lower_bound h_negative).trans
+        (le_max_left _ _)
+
+def weightedLowerBound
+    {length : ℕ}
+    (weights lower upper : Vec length) : ℚ :=
+  ∑ d : Fin length, min (weights d * lower d) (weights d * upper d)
+
+def weightedUpperBound
+    {length : ℕ}
+    (weights lower upper : Vec length) : ℚ :=
+  ∑ d : Fin length, max (weights d * lower d) (weights d * upper d)
+
+theorem sum_range_bounds
+    {length : ℕ}
+    (weights values lower upper : Vec length)
+    (h_bound : ∀ d, lower d ≤ values d ∧ values d ≤ upper d) :
+    weightedLowerBound weights lower upper ≤
+      (∑ d : Fin length, weights d * values d) ∧
+    (∑ d : Fin length, weights d * values d) ≤
+      weightedUpperBound weights lower upper := by
+  unfold weightedLowerBound weightedUpperBound
+  apply And.intro
+  {
+    apply Finset.sum_le_sum
+    intro d _
+    exact (value_range_bounds
+      (weights d)
+      (values d)
+      (lower d)
+      (upper d)
+      (h_bound d).left
+      (h_bound d).right).left
+  }
+  {
+    apply Finset.sum_le_sum
+    intro d _
+    exact (value_range_bounds
+      (weights d)
+      (values d)
+      (lower d)
+      (upper d)
+      (h_bound d).left
+      (h_bound d).right).right
+  }
 
 theorem relu_abs_bound (value : ℚ) : |max value 0| ≤ |value| := by
   cases le_total value 0 with

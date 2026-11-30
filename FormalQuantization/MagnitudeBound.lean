@@ -27,15 +27,13 @@ def propagateLinear
     ActivationBound outputDim :=
   let magnitude : Vec outputDim :=
     fun a =>
-      (∑ b : Fin inputDim,
-        |original.weight a b| * bound.magnitude b) +
+      (∑ b : Fin inputDim, |original.weight a b| * bound.magnitude b) +
       |original.bias a|
   let error : Vec outputDim :=
     fun a =>
       (∑ b : Fin inputDim,
         |original.weight a b - quantized.weight a b| * bound.magnitude b) +
-      (∑ b : Fin inputDim,
-        |quantized.weight a b| * bound.error b) +
+      (∑ b : Fin inputDim, |quantized.weight a b| * bound.error b) +
       |original.bias a - quantized.bias a|
   { magnitude, error }
 
@@ -58,11 +56,10 @@ theorem propagate_linear_holds
   apply And.intro
   {
     have h_sum_bound :
-        |∑ d : Fin inputDim,
-          original.weight outputIndex d * originalInput d| ≤
+        |∑ d : Fin inputDim, original.weight outputIndex d * originalInput d| ≤
         ∑ d : Fin inputDim,
           |original.weight outputIndex d| * bound.magnitude d := by
-      apply Properties.magnitude_sum_bound
+      apply Properties.sum_magnitude_bound
       intro inputIndex _
       exact h_magnitude_bound inputIndex
 
@@ -78,17 +75,17 @@ theorem propagate_linear_holds
         ∑ d : Fin inputDim,
           |original.weight outputIndex d - quantized.weight outputIndex d| *
           bound.magnitude d := by
-      apply Properties.magnitude_sum_bound
+      apply Properties.sum_magnitude_bound
       intro inputIndex _
       exact h_magnitude_bound inputIndex
 
     have h_input_error :
         |∑ d : Fin inputDim,
-          quantized.weight outputIndex d
-          * (originalInput d - quantizedInput d)| ≤
+          quantized.weight outputIndex d *
+          (originalInput d - quantizedInput d)| ≤
         ∑ d : Fin inputDim,
           |quantized.weight outputIndex d| * bound.error d := by
-      apply Properties.magnitude_sum_bound
+      apply Properties.sum_magnitude_bound
       intro inputIndex _
       exact h_error_bound inputIndex
 
