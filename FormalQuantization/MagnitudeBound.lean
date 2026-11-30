@@ -25,16 +25,14 @@ def propagateLinear
     (bound : ActivationBound inputDim)
     (original quantized : Linear inputDim outputDim) :
     ActivationBound outputDim :=
-  let magnitude : Vec outputDim :=
-    fun a =>
-      (∑ b : Fin inputDim, |original.weight a b| * bound.magnitude b) +
-      |original.bias a|
-  let error : Vec outputDim :=
-    fun a =>
-      (∑ b : Fin inputDim,
-        |original.weight a b - quantized.weight a b| * bound.magnitude b) +
-      (∑ b : Fin inputDim, |quantized.weight a b| * bound.error b) +
-      |original.bias a - quantized.bias a|
+  let magnitude : Vec outputDim := fun a =>
+    (∑ b : Fin inputDim, |original.weight a b| * bound.magnitude b) +
+    |original.bias a|
+  let error : Vec outputDim := fun a =>
+    (∑ b : Fin inputDim,
+      |original.weight a b - quantized.weight a b| * bound.magnitude b) +
+    (∑ b : Fin inputDim, |quantized.weight a b| * bound.error b) +
+    |original.bias a - quantized.bias a|
   { magnitude, error }
 
 theorem propagate_linear_holds

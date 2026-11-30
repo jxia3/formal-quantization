@@ -29,7 +29,42 @@ def propagateLinear
     (bound : ActivationBound inputDim)
     (original quantized : Linear inputDim outputDim) :
     ActivationBound outputDim :=
-  sorry
+
+  let activationLower := fun d =>
+    Properties.weightedLowerBound
+      (original.weight d)
+      bound.activationLower
+      bound.activationUpper +
+    original.bias d
+  let activationUpper := fun d =>
+    Properties.weightedUpperBound
+      (original.weight d)
+      bound.activationLower
+      bound.activationUpper +
+    original.bias d
+
+  let errorLower := fun a =>
+    Properties.weightedLowerBound
+      (fun b => original.weight a b - quantized.weight a b)
+      bound.activationLower
+      bound.activationUpper +
+    Properties.weightedLowerBound
+      (quantized.weight a)
+      bound.errorLower
+      bound.errorUpper +
+    (original.bias a - quantized.bias a)
+  let errorUpper := fun a =>
+    Properties.weightedUpperBound
+      (fun b => original.weight a b - quantized.weight a b)
+      bound.activationLower
+      bound.activationUpper +
+    Properties.weightedUpperBound
+      (quantized.weight a)
+      bound.errorLower
+      bound.errorUpper +
+    (original.bias a - quantized.bias a)
+
+  { activationLower, activationUpper, errorLower, errorUpper }
 
 theorem propagate_linear_holds
     {inputDim outputDim : ℕ}
@@ -40,7 +75,18 @@ theorem propagate_linear_holds
     (propagateLinear bound original quantized).Holds
       (original.forward originalInput)
       (quantized.forward quantizedInput) := by
-  sorry
+
+  unfold ActivationBound.Holds at *
+  intro outputIndex
+  simp only [forall_and] at h_bound_holds
+  rcases h_bound_holds with ⟨
+    h_activation_lower,
+    h_activation_upper,
+    h_error_lower,
+    h_error_upper
+  ⟩
+
+  _
 
 def propagateRelu
     {length : ℕ}
