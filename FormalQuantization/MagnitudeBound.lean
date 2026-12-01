@@ -45,7 +45,7 @@ theorem propagate_linear_holds
       (original.forward originalInput)
       (quantized.forward quantizedInput) := by
 
-  unfold ActivationBound.Holds at *
+  dsimp only [ActivationBound.Holds] at *
   intro outputIndex
   simp only [forall_and] at h_bound_holds
   rcases h_bound_holds with ⟨h_magnitude_bound, h_error_bound⟩
@@ -107,7 +107,7 @@ theorem propagate_relu_holds
     (h_bound_holds : bound.Holds original quantized) :
     (propagateRelu bound).Holds (Vec.relu original) (Vec.relu quantized) := by
 
-  unfold ActivationBound.Holds at *
+  dsimp only [ActivationBound.Holds] at *
   intro index
   rcases h_bound_holds index with ⟨h_magnitude_bound, h_error_bound⟩
   clear h_bound_holds
@@ -174,7 +174,7 @@ theorem bound_holds
       ≤ bound domain original quantized := by
 
   have h_input_holds : (convert_domain domain).Holds input input := by
-    unfold ActivationBound.Holds
+    dsimp only [ActivationBound.Holds]
     intro d
     apply And.intro
     . exact abs_le_max_abs_abs (h_input_domain d).left (h_input_domain d).right
@@ -190,7 +190,7 @@ theorem bound_holds
     h_input_holds
 
   apply le_trans (h_output_holds index).right
-  unfold bound
+  dsimp only [bound]
   apply (Finset.le_fold_max _).mpr
   right
   use index

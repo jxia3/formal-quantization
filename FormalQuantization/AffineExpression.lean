@@ -125,6 +125,16 @@ theorem AffineExpression.range_bounds
     (h_input_domain : domain.Contains input) :
     expression.lowerBound domain ≤ expression.evaluate input ∧
     expression.evaluate input ≤ expression.upperBound domain := by
-  sorry
+  have h_sum_bounds := Properties.sum_range_bounds
+    expression.weights
+    input
+    domain.lower
+    domain.upper
+    h_input_domain
+  apply And.intro
+  . dsimp only [AffineExpression.lowerBound, AffineExpression.evaluate]
+    exact add_le_add_left h_sum_bounds.left expression.bias
+  . dsimp only [AffineExpression.upperBound, AffineExpression.evaluate]
+    exact add_le_add_left h_sum_bounds.right expression.bias
 
 end FormalQuantization

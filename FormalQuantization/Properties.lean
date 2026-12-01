@@ -70,7 +70,7 @@ theorem sum_range_bounds
       (∑ d : Fin length, weights d * values d) ∧
     (∑ d : Fin length, weights d * values d) ≤
       weightedUpperBound weights lower upper := by
-  unfold weightedLowerBound weightedUpperBound
+  dsimp only [weightedLowerBound, weightedUpperBound]
   apply And.intro
   {
     apply Finset.sum_le_sum
@@ -121,7 +121,7 @@ theorem linear_forward_difference
       Matrix.mulVec (original.weight - quantized.weight) first +
       Matrix.mulVec quantized.weight (first - second) +
       original.bias - quantized.bias := by
-  unfold Linear.forward
+  dsimp only [Linear.forward]
   rw [Matrix.sub_mulVec, Matrix.mulVec_sub]
   abel
 
