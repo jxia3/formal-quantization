@@ -68,4 +68,10 @@ structure InputDomain (length : ℕ) where
   lower : Vec length
   upper : Vec length
 
+def InputDomain.Contains
+    {length : ℕ}
+    (domain : InputDomain length)
+    (input : Vec length) : Prop :=
+  ∀ d : Fin length, domain.lower d ≤ input d ∧ input d ≤ domain.upper d
+
 end FormalQuantization

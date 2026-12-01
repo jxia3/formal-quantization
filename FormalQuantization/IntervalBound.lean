@@ -226,7 +226,7 @@ theorem bound_holds
     (domain : InputDomain inputDim)
     (original quantized : Parameters arch)
     (input : Vec inputDim)
-    (h_input_domain : input ∈ Set.Icc domain.lower domain.upper)
+    (h_input_domain : domain.Contains input)
     (index : Fin outputDim) :
     |original.forward input index - quantized.forward input index|
       ≤ bound domain original quantized := by
@@ -235,8 +235,8 @@ theorem bound_holds
     unfold ActivationBound.Holds
     intro d
     repeat' apply And.intro
-    · exact (Set.mem_Icc.mp h_input_domain).left d
-    · exact (Set.mem_Icc.mp h_input_domain).right d
+    · exact (h_input_domain d).left
+    · exact (h_input_domain d).right
     · simp [convert_domain]
     · simp [convert_domain]
 

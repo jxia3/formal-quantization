@@ -168,7 +168,7 @@ theorem bound_holds
     (domain : InputDomain inputDim)
     (original quantized : Parameters arch)
     (input : Vec inputDim)
-    (h_input_domain : input ∈ Set.Icc domain.lower domain.upper)
+    (h_input_domain : domain.Contains input)
     (index : Fin outputDim) :
     |original.forward input index - quantized.forward input index|
       ≤ bound domain original quantized := by
@@ -177,9 +177,7 @@ theorem bound_holds
     unfold ActivationBound.Holds
     intro d
     apply And.intro
-    . exact abs_le_max_abs_abs
-        ((Set.mem_Icc.mp h_input_domain).left d)
-        ((Set.mem_Icc.mp h_input_domain).right d)
+    . exact abs_le_max_abs_abs (h_input_domain d).left (h_input_domain d).right
     . simp [convert_domain]
 
   have h_output_holds := propagation.propagate_network_holds
