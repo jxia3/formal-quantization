@@ -252,7 +252,7 @@ theorem bound_holds
   rcases h_output_holds index with ⟨_, _, h_error_lower, h_error_upper⟩
   apply le_trans (abs_le_max_abs_abs h_error_lower h_error_upper)
   dsimp only [bound]
-  apply (Finset.le_fold_max _).mpr
+  rw [Finset.le_fold_max]
   right
   use index
   apply And.intro

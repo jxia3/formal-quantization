@@ -191,7 +191,7 @@ theorem bound_holds
 
   apply le_trans (h_output_holds index).right
   dsimp only [bound]
-  apply (Finset.le_fold_max _).mpr
+  rw [Finset.le_fold_max]
   right
   use index
   apply And.intro

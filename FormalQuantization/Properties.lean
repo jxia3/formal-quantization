@@ -22,7 +22,7 @@ theorem sum_magnitude_bound
       ∑ i ∈ set, |weights i| * magnitude i := by
   calc
     _ ≤ ∑ i ∈ set, |weights i * values i| := by
-      exact set.abs_sum_le_sum_abs _
+      exact set.abs_sum_le_sum_abs (fun i => weights i * values i)
     _ = ∑ i ∈ set, |weights i| * |values i| := by
       simp only [abs_mul]
     _ ≤ ∑ i ∈ set, |weights i| * magnitude i := by
@@ -41,16 +41,16 @@ theorem value_range_bounds
   cases le_total 0 weight with
   | inl h_positive =>
     apply And.intro
-    . exact (min_le_left _ _).trans
-        (mul_le_mul_of_nonneg_left h_lower_bound h_positive)
-    . exact (mul_le_mul_of_nonneg_left h_upper_bound h_positive).trans
-        (le_max_right _ _)
+    . apply (min_le_left (weight * lower) (weight * upper)).trans
+      exact mul_le_mul_of_nonneg_left h_lower_bound h_positive
+    . apply (mul_le_mul_of_nonneg_left h_upper_bound h_positive).trans
+      exact (le_max_right (weight * lower) (weight * upper))
   | inr h_negative =>
     apply And.intro
-    . exact (min_le_right _ _).trans
-        (mul_le_mul_of_nonpos_left h_upper_bound h_negative)
-    . exact (mul_le_mul_of_nonpos_left h_lower_bound h_negative).trans
-        (le_max_left _ _)
+    . apply (min_le_right (weight * lower) (weight * upper)).trans
+      exact (mul_le_mul_of_nonpos_left h_upper_bound h_negative)
+    . apply (mul_le_mul_of_nonpos_left h_lower_bound h_negative).trans
+      exact (le_max_left (weight * lower) (weight * upper))
 
 def weightedLowerBound
     {length : ℕ}
