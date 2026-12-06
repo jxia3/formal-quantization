@@ -4,6 +4,7 @@ public import FormalQuantization.Framework.AffineExpression
 public import FormalQuantization.Framework.Network
 public import FormalQuantization.Framework.ScalarBounds
 public import Mathlib.Data.Matrix.Mul
+
 import Mathlib.Tactic.SplitIfs
 
 @[expose] public section

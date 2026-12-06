@@ -134,7 +134,7 @@ def propagation {startDim : ℕ} (domain : InputDomain startDim) :
       (ActivationBound startDim) where
 
   Holds := fun input bound original quantized =>
-    ActivationBound.Holds bound input.val original quantized
+    ActivationBound.Holds bound input original quantized
 
   propagateLinear := propagateLinear
 
@@ -205,6 +205,59 @@ theorem bound_holds
     (index : Fin outputDim) :
     |original.forward input index - quantized.forward input index| ≤
       bound domain original quantized := by
-  sorry
+
+  have h_input_holds : (startBound inputDim).Holds input input input := by
+    simp [
+      ActivationBound.Holds,
+      AffineBounds.VectorBounded,
+      Vec.Bounded,
+      startBound,
+      AffineExpression.variable_evaluation,
+      AffineExpression.constant_evaluation,
+    ]
+
+  let outputBound := (propagation domain).propagateNetwork
+    (startBound inputDim)
+    original
+    quantized
+  have h_output_holds :
+      outputBound.Holds
+        input
+        (original.forward input)
+        (quantized.forward input) :=
+    (propagation domain).propagate_network_holds
+      (Subtype.mk input h_input_domain)
+      (startBound inputDim)
+      original
+      quantized
+      input
+      input
+      h_input_holds
+
+  have h_domain_lower := AffineBounds.domain_range_bounds
+    (outputBound.errorLower index)
+    domain
+    input
+    h_input_domain
+  have h_domain_upper := AffineBounds.domain_range_bounds
+    (outputBound.errorUpper index)
+    domain
+    input
+    h_input_domain
+
+  rcases h_output_holds with ⟨_, h_error_bound⟩
+  rcases h_error_bound index with ⟨h_error_lower, h_error_upper⟩
+  apply le_trans
+    (abs_le_max_abs_abs
+      (h_domain_lower.left.trans h_error_lower)
+      (h_error_upper.trans h_domain_upper.right))
+
+  dsimp only [bound]
+  rw [Finset.le_fold_max]
+  right
+  use index
+  apply And.intro
+  . exact Finset.mem_univ index
+  . exact le_rfl
 
 end FormalQuantization.SymbolicVerifier

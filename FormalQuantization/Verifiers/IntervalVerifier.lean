@@ -223,6 +223,7 @@ theorem bound_holds
   rcases h_output_holds with ⟨_, h_error_bound⟩
   rcases h_error_bound index with ⟨h_error_lower, h_error_upper⟩
   apply le_trans (abs_le_max_abs_abs h_error_lower h_error_upper)
+
   dsimp only [bound]
   rw [Finset.le_fold_max]
   right
