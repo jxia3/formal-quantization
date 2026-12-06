@@ -157,7 +157,10 @@ theorem relu_range_bounds
   {
     dsimp only [reluUpperBound]
     split_ifs with h_negative h_positive
-    . simp [h_upper_bound.trans h_negative]
+    . simp [
+        h_upper_bound.trans h_negative,
+        AffineExpression.constant_evaluation,
+      ]
     . simp [h_positive.trans h_lower_bound]
     . simp only [
         ← AffineExpression.linear_map_evaluation input,
