@@ -165,8 +165,8 @@ theorem bound_holds
     (input : Vec inputDim)
     (h_input_domain : domain.Contains input)
     (index : Fin outputDim) :
-    |original.forward input index - quantized.forward input index|
-      ≤ bound domain original quantized := by
+    |original.forward input index - quantized.forward input index| ≤
+      bound domain original quantized := by
 
   have h_input_holds : (convertDomain domain).Holds input input := by
     dsimp only [ActivationBound.Holds]

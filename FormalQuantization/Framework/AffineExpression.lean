@@ -87,8 +87,7 @@ theorem AffineExpression.add_evaluation
 
 def AffineExpression.evaluateLinearMap
     {length : ℕ}
-    (input : Vec length) :
-    AffineExpression length →ₗ[ℚ] ℚ :=
+    (input : Vec length) : AffineExpression length →ₗ[ℚ] ℚ :=
   (AddMonoidHom.mk'
     (fun expression => expression.evaluate input)
     (fun first second => AffineExpression.add_evaluation first second input)

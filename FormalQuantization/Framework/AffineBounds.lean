@@ -52,38 +52,63 @@ theorem domain_range_bounds
     exact add_le_add_left h_sum_bounds.right expression.bias
 
 def VectorBounded
-    {originalDim length : ℕ}
+    {startDim length : ℕ}
     (vector : Vec length)
-    (lower upper : Fin length → AffineExpression originalDim)
-    (input : Vec originalDim) : Prop :=
+    (lower upper : Fin length → AffineExpression startDim)
+    (input : Vec startDim) : Prop :=
   vector.Bounded
     (fun d => (lower d).evaluate input)
     (fun d => (upper d).evaluate input)
 
 def weightedSumLowerBound
-    {originalDim length : ℕ}
+    {startDim length : ℕ}
     (weights : Vec length)
-    (lower upper : Fin length → AffineExpression originalDim) :
-    AffineExpression originalDim := by
+    (lower upper : Fin length → AffineExpression startDim) :
+    AffineExpression startDim := by
   sorry
 
 def weightedSumUpperBound
-    {originalDim length : ℕ}
+    {startDim length : ℕ}
     (weights : Vec length)
-    (lower upper : Fin length → AffineExpression originalDim) :
-    AffineExpression originalDim := by
+    (lower upper : Fin length → AffineExpression startDim) :
+    AffineExpression startDim := by
   sorry
 
 theorem weighted_sum_range_bounds
-    {originalDim length : ℕ}
+    {startDim length : ℕ}
     (weights values : Vec length)
-    (lower upper : Fin length → AffineExpression originalDim)
-    (input : Vec originalDim)
+    (lower upper : Fin length → AffineExpression startDim)
+    (input : Vec startDim)
     (h_bound : VectorBounded values lower upper input) :
     (weightedSumLowerBound weights lower upper).evaluate input ≤
       dotProduct weights values ∧
     dotProduct weights values ≤
       (weightedSumUpperBound weights lower upper).evaluate input := by
+  sorry
+
+def reluLowerBound
+    {length : ℕ}
+    (expression : AffineExpression length)
+    (lower upper : ℚ) : AffineExpression length := by
+  sorry
+
+def reluUpperBound
+    {length : ℕ}
+    (expression : AffineExpression length)
+    (lower upper : ℚ) : AffineExpression length := by
+  sorry
+
+theorem relu_range_bounds
+    {length : ℕ}
+    (expression : AffineExpression length)
+    (lower upper : ℚ)
+    (input : Vec length)
+    (h_lower_bound : lower ≤ expression.evaluate input)
+    (h_upper_bound : expression.evaluate input ≤ upper) :
+    (reluLowerBound expression lower upper).evaluate input ≤
+      max (expression.evaluate input) 0 ∧
+    max (expression.evaluate input) 0 ≤
+      (reluUpperBound expression lower upper).evaluate input := by
   sorry
 
 end FormalQuantization.AffineBounds
