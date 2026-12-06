@@ -57,7 +57,7 @@ theorem propagate_linear_holds
         |∑ d : Fin inputDim, original.weight outputIndex d * originalInput d| ≤
         ∑ d : Fin inputDim,
           |original.weight outputIndex d| * bound.magnitude d := by
-      apply ScalarBounds.sum_magnitude_bound
+      apply ScalarBounds.weighted_sum_magnitude_bound
       intro inputIndex _
       exact h_magnitude_bound inputIndex
 
@@ -73,7 +73,7 @@ theorem propagate_linear_holds
         ∑ d : Fin inputDim,
           |original.weight outputIndex d - quantized.weight outputIndex d| *
           bound.magnitude d := by
-      apply ScalarBounds.sum_magnitude_bound
+      apply ScalarBounds.weighted_sum_magnitude_bound
       intro inputIndex _
       exact h_magnitude_bound inputIndex
 
@@ -83,7 +83,7 @@ theorem propagate_linear_holds
           (originalInput d - quantizedInput d)| ≤
         ∑ d : Fin inputDim,
           |quantized.weight outputIndex d| * bound.error d := by
-      apply ScalarBounds.sum_magnitude_bound
+      apply ScalarBounds.weighted_sum_magnitude_bound
       intro inputIndex _
       exact h_error_bound inputIndex
 
@@ -198,4 +198,4 @@ theorem bound_holds
   . exact Finset.mem_univ index
   . exact le_refl _
 
-end FormalQuantization.MagnitudeBound
+end FormalQuantization.MagnitudeVerifier

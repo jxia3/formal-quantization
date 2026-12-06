@@ -1,11 +1,9 @@
 module
 
+public import FormalQuantization.Framework.Network
 public import Mathlib.Algebra.Group.TransferInstance
 public import Mathlib.Algebra.Module.LinearMap.Rat
 public import Mathlib.Algebra.Module.TransferInstance
-
-public import FormalQuantization.Framework.Network
-public import FormalQuantization.Framework.ScalarBounds
 
 @[expose] public section
 
@@ -102,39 +100,5 @@ theorem AffineExpression.linear_map_evaluation
     (expression : AffineExpression length) :
     AffineExpression.evaluateLinearMap input expression =
       expression.evaluate input := rfl
-
-def AffineExpression.lowerBound
-    {length : ℕ}
-    (expression : AffineExpression length)
-    (domain : InputDomain length) : ℚ :=
-  ScalarBounds.weightedLowerBound expression.weights domain.lower domain.upper +
-  expression.bias
-
-def AffineExpression.upperBound
-    {length : ℕ}
-    (expression : AffineExpression length)
-    (domain : InputDomain length) : ℚ :=
-  ScalarBounds.weightedUpperBound expression.weights domain.lower domain.upper +
-  expression.bias
-
-theorem AffineExpression.range_bounds
-    {length : ℕ}
-    (expression : AffineExpression length)
-    (domain : InputDomain length)
-    (input : Vec length)
-    (h_input_domain : domain.Contains input) :
-    expression.lowerBound domain ≤ expression.evaluate input ∧
-    expression.evaluate input ≤ expression.upperBound domain := by
-  have h_sum_bounds := ScalarBounds.sum_range_bounds
-    expression.weights
-    input
-    domain.lower
-    domain.upper
-    h_input_domain
-  apply And.intro
-  . dsimp only [AffineExpression.lowerBound, AffineExpression.evaluate]
-    exact add_le_add_left h_sum_bounds.left expression.bias
-  . dsimp only [AffineExpression.upperBound, AffineExpression.evaluate]
-    exact add_le_add_left h_sum_bounds.right expression.bias
 
 end FormalQuantization

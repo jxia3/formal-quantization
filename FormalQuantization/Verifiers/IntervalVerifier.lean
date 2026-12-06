@@ -31,34 +31,34 @@ def propagateLinear
     ActivationBound outputDim :=
 
   let activationLower := fun d =>
-    ScalarBounds.weightedLowerBound
+    ScalarBounds.weightedSumLowerBound
       (original.weight d)
       bound.activationLower
       bound.activationUpper +
     original.bias d
   let activationUpper := fun d =>
-    ScalarBounds.weightedUpperBound
+    ScalarBounds.weightedSumUpperBound
       (original.weight d)
       bound.activationLower
       bound.activationUpper +
     original.bias d
 
   let errorLower := fun a =>
-    ScalarBounds.weightedLowerBound
+    ScalarBounds.weightedSumLowerBound
       (fun b => original.weight a b - quantized.weight a b)
       bound.activationLower
       bound.activationUpper +
-    ScalarBounds.weightedLowerBound
+    ScalarBounds.weightedSumLowerBound
       (quantized.weight a)
       bound.errorLower
       bound.errorUpper +
     (original.bias a - quantized.bias a)
   let errorUpper := fun a =>
-    ScalarBounds.weightedUpperBound
+    ScalarBounds.weightedSumUpperBound
       (fun b => original.weight a b - quantized.weight a b)
       bound.activationLower
       bound.activationUpper +
-    ScalarBounds.weightedUpperBound
+    ScalarBounds.weightedSumUpperBound
       (quantized.weight a)
       bound.errorLower
       bound.errorUpper +
@@ -87,19 +87,19 @@ theorem propagate_linear_holds
   ⟩
   dsimp only [propagateLinear]
 
-  have h_activation_bounds := ScalarBounds.sum_range_bounds
+  have h_activation_bounds := ScalarBounds.weighted_sum_range_bounds
     (original.weight outputIndex)
     originalInput
     bound.activationLower
     bound.activationUpper
     (fun d => And.intro (h_activation_lower d) (h_activation_upper d))
-  have h_weight_error := ScalarBounds.sum_range_bounds
+  have h_weight_error := ScalarBounds.weighted_sum_range_bounds
     (fun d => original.weight outputIndex d - quantized.weight outputIndex d)
     originalInput
     bound.activationLower
     bound.activationUpper
     (fun d => And.intro (h_activation_lower d) (h_activation_upper d))
-  have h_input_error := ScalarBounds.sum_range_bounds
+  have h_input_error := ScalarBounds.weighted_sum_range_bounds
     (quantized.weight outputIndex)
     (originalInput - quantizedInput)
     bound.errorLower
@@ -259,4 +259,4 @@ theorem bound_holds
   . exact Finset.mem_univ index
   . exact le_refl _
 
-end FormalQuantization.IntervalBound
+end FormalQuantization.IntervalVerifier

@@ -1,2 +1,3 @@
-import FormalQuantization.MagnitudeBound
-import FormalQuantization.Network
+import FormalQuantization.Verifiers.IntervalVerifier
+import FormalQuantization.Verifiers.MagnitudeVerifier
+import FormalQuantization.Verifiers.SymbolicVerifier

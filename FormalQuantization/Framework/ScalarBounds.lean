@@ -12,7 +12,7 @@ import Mathlib.Tactic.SplitIfs
 
 namespace FormalQuantization.ScalarBounds
 
-theorem sum_magnitude_bound
+theorem weighted_sum_magnitude_bound
     {type : Type*}
     (set : Finset type)
     (weights values magnitude : type → ℚ)
@@ -31,7 +31,7 @@ theorem sum_magnitude_bound
         (h_bound index h_set_index)
         (abs_nonneg (weights index))
 
-theorem value_range_bounds
+theorem weighted_scalar_range_bounds
     (weight value lower upper : ℚ)
     (h_lower_bound : lower ≤ value)
     (h_upper_bound : value ≤ upper) :
@@ -51,30 +51,30 @@ theorem value_range_bounds
     . apply (mul_le_mul_of_nonpos_left h_lower_bound h_negative).trans
       exact (le_max_left (weight * lower) (weight * upper))
 
-def weightedLowerBound
+def weightedSumLowerBound
     {length : ℕ}
     (weights lower upper : Vec length) : ℚ :=
   ∑ d : Fin length, min (weights d * lower d) (weights d * upper d)
 
-def weightedUpperBound
+def weightedSumUpperBound
     {length : ℕ}
     (weights lower upper : Vec length) : ℚ :=
   ∑ d : Fin length, max (weights d * lower d) (weights d * upper d)
 
-theorem sum_range_bounds
+theorem weighted_sum_range_bounds
     {length : ℕ}
     (weights values lower upper : Vec length)
     (h_bound : ∀ d, lower d ≤ values d ∧ values d ≤ upper d) :
-    weightedLowerBound weights lower upper ≤
+    weightedSumLowerBound weights lower upper ≤
       (∑ d : Fin length, weights d * values d) ∧
     (∑ d : Fin length, weights d * values d) ≤
-      weightedUpperBound weights lower upper := by
-  dsimp only [weightedLowerBound, weightedUpperBound]
+      weightedSumUpperBound weights lower upper := by
+  dsimp only [weightedSumLowerBound, weightedSumUpperBound]
   apply And.intro
   {
     apply Finset.sum_le_sum
     intro d _
-    exact (value_range_bounds
+    exact (weighted_scalar_range_bounds
       (weights d)
       (values d)
       (lower d)
@@ -85,7 +85,7 @@ theorem sum_range_bounds
   {
     apply Finset.sum_le_sum
     intro d _
-    exact (value_range_bounds
+    exact (weighted_scalar_range_bounds
       (weights d)
       (values d)
       (lower d)
