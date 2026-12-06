@@ -4,8 +4,8 @@ public import Mathlib.Algebra.Group.TransferInstance
 public import Mathlib.Algebra.Module.LinearMap.Rat
 public import Mathlib.Algebra.Module.TransferInstance
 
-public import FormalQuantization.Network
-public import FormalQuantization.Properties
+public import FormalQuantization.Framework.Network
+public import FormalQuantization.Framework.ScalarBounds
 
 @[expose] public section
 
@@ -107,14 +107,14 @@ def AffineExpression.lowerBound
     {length : ℕ}
     (expression : AffineExpression length)
     (domain : InputDomain length) : ℚ :=
-  Properties.weightedLowerBound expression.weights domain.lower domain.upper +
+  ScalarBounds.weightedLowerBound expression.weights domain.lower domain.upper +
   expression.bias
 
 def AffineExpression.upperBound
     {length : ℕ}
     (expression : AffineExpression length)
     (domain : InputDomain length) : ℚ :=
-  Properties.weightedUpperBound expression.weights domain.lower domain.upper +
+  ScalarBounds.weightedUpperBound expression.weights domain.lower domain.upper +
   expression.bias
 
 theorem AffineExpression.range_bounds
@@ -125,7 +125,7 @@ theorem AffineExpression.range_bounds
     (h_input_domain : domain.Contains input) :
     expression.lowerBound domain ≤ expression.evaluate input ∧
     expression.evaluate input ≤ expression.upperBound domain := by
-  have h_sum_bounds := Properties.sum_range_bounds
+  have h_sum_bounds := ScalarBounds.sum_range_bounds
     expression.weights
     input
     domain.lower

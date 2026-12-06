@@ -4,6 +4,8 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.Rat.Init
 public import Mathlib.LinearAlgebra.Matrix.Notation
 
+import Mathlib.Tactic.Abel
+
 @[expose] public section
 
 namespace FormalQuantization
@@ -24,6 +26,18 @@ def Linear.forward
     (linear : Linear inputDim outputDim)
     (input : Vec inputDim) : Vec outputDim :=
   (Matrix.mulVec linear.weight input) + linear.bias
+
+theorem Linear.forward_difference
+    {inputDim outputDim : ℕ}
+    (original quantized : Linear inputDim outputDim)
+    (first second : Vec inputDim) :
+    original.forward first - quantized.forward second =
+      Matrix.mulVec (original.weight - quantized.weight) first +
+      Matrix.mulVec quantized.weight (first - second) +
+      original.bias - quantized.bias := by
+  dsimp only [Linear.forward]
+  rw [Matrix.sub_mulVec, Matrix.mulVec_sub]
+  abel
 
 inductive Architecture : ℕ → ℕ → Type where
   | empty (length : ℕ) : Architecture length length

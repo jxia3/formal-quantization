@@ -1,12 +1,12 @@
 module
 
-public import FormalQuantization.BoundPropagation
-public import FormalQuantization.Network
-public import FormalQuantization.Properties
+public import FormalQuantization.Framework.BoundPropagation
+public import FormalQuantization.Framework.Network
+public import FormalQuantization.Framework.ScalarBounds
 
 @[expose] public section
 
-namespace FormalQuantization.MagnitudeBound
+namespace FormalQuantization.MagnitudeVerifier
 
 structure ActivationBound (length : ℕ) where
   magnitude : Vec length
@@ -57,7 +57,7 @@ theorem propagate_linear_holds
         |∑ d : Fin inputDim, original.weight outputIndex d * originalInput d| ≤
         ∑ d : Fin inputDim,
           |original.weight outputIndex d| * bound.magnitude d := by
-      apply Properties.sum_magnitude_bound
+      apply ScalarBounds.sum_magnitude_bound
       intro inputIndex _
       exact h_magnitude_bound inputIndex
 
@@ -73,7 +73,7 @@ theorem propagate_linear_holds
         ∑ d : Fin inputDim,
           |original.weight outputIndex d - quantized.weight outputIndex d| *
           bound.magnitude d := by
-      apply Properties.sum_magnitude_bound
+      apply ScalarBounds.sum_magnitude_bound
       intro inputIndex _
       exact h_magnitude_bound inputIndex
 
@@ -83,11 +83,11 @@ theorem propagate_linear_holds
           (originalInput d - quantizedInput d)| ≤
         ∑ d : Fin inputDim,
           |quantized.weight outputIndex d| * bound.error d := by
-      apply Properties.sum_magnitude_bound
+      apply ScalarBounds.sum_magnitude_bound
       intro inputIndex _
       exact h_error_bound inputIndex
 
-    rw [←Pi.sub_apply, Properties.linear_forward_difference]
+    rw [←Pi.sub_apply, Linear.forward_difference]
     simp [Matrix.mulVec_apply_eq_sum, add_sub_assoc]
     apply le_trans (abs_add_le _ _)
     apply add_le_add_left
@@ -114,10 +114,10 @@ theorem propagate_relu_holds
 
   apply And.intro
   . exact le_trans
-      (Properties.relu_absolute_bound (original index))
+      (ScalarBounds.relu_absolute_bound (original index))
       h_magnitude_bound
   . exact le_trans
-      (Properties.relu_absolute_difference_bound
+      (ScalarBounds.relu_absolute_difference_bound
         (original index)
         (quantized index))
       h_error_bound

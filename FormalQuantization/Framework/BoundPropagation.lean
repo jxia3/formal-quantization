@@ -1,6 +1,6 @@
 module
 
-public import FormalQuantization.Network
+public import FormalQuantization.Framework.Network
 
 @[expose] public section
 

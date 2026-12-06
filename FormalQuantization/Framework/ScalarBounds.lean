@@ -1,17 +1,16 @@
 module
 
+public import FormalQuantization.Framework.Network
 public import Mathlib.Algebra.Order.Group.MinMax
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Algebra.Order.Ring.Rat
-import Mathlib.Tactic.Abel
+
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.SplitIfs
 
-public import FormalQuantization.Network
-
 @[expose] public section
 
-namespace FormalQuantization.Properties
+namespace FormalQuantization.ScalarBounds
 
 theorem sum_magnitude_bound
     {type : Type*}
@@ -113,16 +112,4 @@ theorem relu_difference_bounds (first second : ℚ) :
   . simp only [max_def]
     split_ifs <;> linarith
 
-theorem linear_forward_difference
-    {inputDim outputDim : ℕ}
-    (original quantized : Linear inputDim outputDim)
-    (first second : Vec inputDim) :
-    original.forward first - quantized.forward second =
-      Matrix.mulVec (original.weight - quantized.weight) first +
-      Matrix.mulVec quantized.weight (first - second) +
-      original.bias - quantized.bias := by
-  dsimp only [Linear.forward]
-  rw [Matrix.sub_mulVec, Matrix.mulVec_sub]
-  abel
-
-end FormalQuantization.Properties
+end FormalQuantization.ScalarBounds

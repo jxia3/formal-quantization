@@ -1,12 +1,12 @@
 module
 
-public import FormalQuantization.BoundPropagation
-public import FormalQuantization.Network
-public import FormalQuantization.Properties
+public import FormalQuantization.Framework.BoundPropagation
+public import FormalQuantization.Framework.Network
+public import FormalQuantization.Framework.ScalarBounds
 
 @[expose] public section
 
-namespace FormalQuantization.IntervalBound
+namespace FormalQuantization.IntervalVerifier
 
 structure ActivationBound (length : ℕ) where
   activationLower : Vec length
@@ -31,34 +31,34 @@ def propagateLinear
     ActivationBound outputDim :=
 
   let activationLower := fun d =>
-    Properties.weightedLowerBound
+    ScalarBounds.weightedLowerBound
       (original.weight d)
       bound.activationLower
       bound.activationUpper +
     original.bias d
   let activationUpper := fun d =>
-    Properties.weightedUpperBound
+    ScalarBounds.weightedUpperBound
       (original.weight d)
       bound.activationLower
       bound.activationUpper +
     original.bias d
 
   let errorLower := fun a =>
-    Properties.weightedLowerBound
+    ScalarBounds.weightedLowerBound
       (fun b => original.weight a b - quantized.weight a b)
       bound.activationLower
       bound.activationUpper +
-    Properties.weightedLowerBound
+    ScalarBounds.weightedLowerBound
       (quantized.weight a)
       bound.errorLower
       bound.errorUpper +
     (original.bias a - quantized.bias a)
   let errorUpper := fun a =>
-    Properties.weightedUpperBound
+    ScalarBounds.weightedUpperBound
       (fun b => original.weight a b - quantized.weight a b)
       bound.activationLower
       bound.activationUpper +
-    Properties.weightedUpperBound
+    ScalarBounds.weightedUpperBound
       (quantized.weight a)
       bound.errorLower
       bound.errorUpper +
@@ -87,19 +87,19 @@ theorem propagate_linear_holds
   ⟩
   dsimp only [propagateLinear]
 
-  have h_activation_bounds := Properties.sum_range_bounds
+  have h_activation_bounds := ScalarBounds.sum_range_bounds
     (original.weight outputIndex)
     originalInput
     bound.activationLower
     bound.activationUpper
     (fun d => And.intro (h_activation_lower d) (h_activation_upper d))
-  have h_weight_error := Properties.sum_range_bounds
+  have h_weight_error := ScalarBounds.sum_range_bounds
     (fun d => original.weight outputIndex d - quantized.weight outputIndex d)
     originalInput
     bound.activationLower
     bound.activationUpper
     (fun d => And.intro (h_activation_lower d) (h_activation_upper d))
-  have h_input_error := Properties.sum_range_bounds
+  have h_input_error := ScalarBounds.sum_range_bounds
     (quantized.weight outputIndex)
     (originalInput - quantizedInput)
     bound.errorLower
@@ -120,7 +120,7 @@ theorem propagate_linear_holds
       (original.forward originalInput)
       (quantized.forward quantizedInput)
       outputIndex]
-    rw [Properties.linear_forward_difference]
+    rw [Linear.forward_difference]
     simp [Matrix.mulVec_apply_eq_sum, add_sub_assoc]
     exact add_le_add h_weight_error.left h_input_error.left
   }
@@ -129,7 +129,7 @@ theorem propagate_linear_holds
       (original.forward originalInput)
       (quantized.forward quantizedInput)
       outputIndex]
-    rw [Properties.linear_forward_difference]
+    rw [Linear.forward_difference]
     simp [Matrix.mulVec_apply_eq_sum, add_sub_assoc]
     exact add_le_add h_weight_error.right h_input_error.right
   }
@@ -161,7 +161,7 @@ theorem propagate_relu_holds
   ⟩
   dsimp only [propagateRelu]
 
-  have h_difference_bounds := Properties.relu_difference_bounds
+  have h_difference_bounds := ScalarBounds.relu_difference_bounds
     (original d)
     (quantized d)
 
