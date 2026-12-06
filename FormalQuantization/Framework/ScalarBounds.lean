@@ -117,6 +117,12 @@ theorem relu_unstable_bound
     (h_lower_bound : lower ≤ value)
     (h_upper_bound : value ≤ upper) :
     max value 0 ≤ (upper / (upper - lower)) * (value - lower) := by
-  sorry
+  rcases h_unstable with ⟨h_lower_negative, h_upper_positive⟩
+  have h_denominator_positive : 0 < upper - lower := by linarith
+  apply max_le
+  . rw [div_mul_eq_mul_div, le_div_iff₀ h_denominator_positive]
+    nlinarith
+  . rw [div_mul_eq_mul_div, le_div_iff₀ h_denominator_positive]
+    nlinarith
 
 end FormalQuantization.ScalarBounds

@@ -52,7 +52,6 @@ def AffineExpression.evaluate
     (input : Vec length) : ℚ :=
   dotProduct expression.weights input + expression.bias
 
-@[simp]
 theorem AffineExpression.constant_evaluation
     {length : ℕ}
     (value : ℚ)
@@ -60,7 +59,6 @@ theorem AffineExpression.constant_evaluation
     (AffineExpression.constant value).evaluate input = value := by
   simp [AffineExpression.evaluate, AffineExpression.constant]
 
-@[simp]
 theorem AffineExpression.variable_evaluation
     {length : ℕ}
     (index : Fin length)

@@ -82,7 +82,7 @@ theorem propagate_linear_holds
       bound.error
       (fun d _ => h_error_bound d)
 
-    rw [←Pi.sub_apply, Linear.forward_difference]
+    rw [← Pi.sub_apply, Linear.forward_difference]
     simp [Matrix.mulVec_apply_eq_sum, add_sub_assoc]
     apply le_trans (abs_add_le _ _)
     apply add_le_add_left

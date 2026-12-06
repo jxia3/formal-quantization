@@ -4,6 +4,7 @@ public import FormalQuantization.Framework.AffineExpression
 public import FormalQuantization.Framework.Network
 public import FormalQuantization.Framework.ScalarBounds
 public import Mathlib.Data.Matrix.Mul
+import Mathlib.Tactic.SplitIfs
 
 @[expose] public section
 
@@ -64,15 +65,15 @@ def weightedSumLowerBound
     {startDim length : ℕ}
     (weights : Vec length)
     (lower upper : Fin length → AffineExpression startDim) :
-    AffineExpression startDim := by
-  sorry
+    AffineExpression startDim :=
+  ∑ d : Fin length, weights d • (if 0 ≤ weights d then lower d else upper d)
 
 def weightedSumUpperBound
     {startDim length : ℕ}
     (weights : Vec length)
     (lower upper : Fin length → AffineExpression startDim) :
-    AffineExpression startDim := by
-  sorry
+    AffineExpression startDim :=
+  ∑ d : Fin length, weights d • (if 0 ≤ weights d then upper d else lower d)
 
 theorem weighted_sum_range_bounds
     {startDim length : ℕ}
@@ -84,19 +85,55 @@ theorem weighted_sum_range_bounds
       dotProduct weights values ∧
     dotProduct weights values ≤
       (weightedSumUpperBound weights lower upper).evaluate input := by
-  sorry
+
+  dsimp only [weightedSumLowerBound, weightedSumUpperBound, dotProduct]
+  simp only [
+    ← AffineExpression.linear_map_evaluation input,
+    map_sum,
+    map_smul,
+    smul_eq_mul,
+  ]
+  simp only [AffineExpression.linear_map_evaluation]
+
+  apply And.intro
+  {
+    apply Finset.sum_le_sum
+    intro d _
+    split_ifs with h_weight_bound
+    . exact mul_le_mul_of_nonneg_left (h_bound d).left h_weight_bound
+    . exact mul_le_mul_of_nonpos_left
+        (h_bound d).right
+        (le_of_not_ge h_weight_bound)
+  }
+  {
+    apply Finset.sum_le_sum
+    intro d _
+    split_ifs with h_weight_bound
+    . exact mul_le_mul_of_nonneg_left (h_bound d).right h_weight_bound
+    . exact mul_le_mul_of_nonpos_left
+        (h_bound d).left
+        (le_of_not_ge h_weight_bound)
+  }
 
 def reluLowerBound
     {length : ℕ}
     (expression : AffineExpression length)
-    (lower upper : ℚ) : AffineExpression length := by
-  sorry
+    (lower upper : ℚ) : AffineExpression length :=
+  if -lower ≤ upper then
+    expression
+  else
+    AffineExpression.constant 0
 
 def reluUpperBound
     {length : ℕ}
     (expression : AffineExpression length)
-    (lower upper : ℚ) : AffineExpression length := by
-  sorry
+    (lower upper : ℚ) : AffineExpression length :=
+  if upper ≤ 0 then
+    AffineExpression.constant 0
+  else if 0 ≤ lower then
+    expression
+  else
+    (upper / (upper - lower)) • (expression - AffineExpression.constant lower)
 
 theorem relu_range_bounds
     {length : ℕ}
@@ -109,6 +146,33 @@ theorem relu_range_bounds
       max (expression.evaluate input) 0 ∧
     max (expression.evaluate input) 0 ≤
       (reluUpperBound expression lower upper).evaluate input := by
-  sorry
+  apply And.intro
+  {
+    dsimp only [reluLowerBound]
+    split_ifs
+    . exact le_max_left (expression.evaluate input) 0
+    . rw [AffineExpression.constant_evaluation]
+      exact le_max_right (expression.evaluate input) 0
+  }
+  {
+    dsimp only [reluUpperBound]
+    split_ifs with h_negative h_positive
+    . simp [h_upper_bound.trans h_negative]
+    . simp [h_positive.trans h_lower_bound]
+    . simp only [
+        ← AffineExpression.linear_map_evaluation input,
+        map_smul,
+        map_sub,
+        smul_eq_mul,
+      ]
+      simp only [
+        AffineExpression.linear_map_evaluation,
+        AffineExpression.constant_evaluation,
+      ]
+      apply ScalarBounds.relu_unstable_bound
+      . exact And.intro (lt_of_not_ge h_positive) (lt_of_not_ge h_negative)
+      . exact h_lower_bound
+      . exact h_upper_bound
+  }
 
 end FormalQuantization.AffineBounds

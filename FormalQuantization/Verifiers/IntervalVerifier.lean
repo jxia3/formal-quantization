@@ -78,8 +78,8 @@ theorem propagate_linear_holds
   dsimp only [ActivationBound.Holds] at h_bound_holds
   rcases h_bound_holds with ⟨h_activation_bound, h_error_bound⟩
   dsimp only [ActivationBound.Holds, Vec.Bounded, propagateLinear]
-  apply And.intro
 
+  apply And.intro
   {
     intro outputIndex
     simp [Linear.forward]
@@ -128,8 +128,8 @@ theorem propagate_relu_holds
   dsimp only [ActivationBound.Holds, Vec.Bounded] at h_bound_holds
   rcases h_bound_holds with ⟨h_activation_bound, h_error_bound⟩
   dsimp only [ActivationBound.Holds, Vec.Bounded, propagateRelu, Vec.relu]
-  apply And.intro
 
+  apply And.intro
   {
     intro d
     apply And.intro
