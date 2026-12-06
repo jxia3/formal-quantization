@@ -39,8 +39,43 @@ def propagateLinear
     {startDim inputDim outputDim : ℕ}
     (bound : ActivationBound startDim inputDim)
     (original quantized : Linear inputDim outputDim) :
-    ActivationBound startDim outputDim := by
-  sorry
+    ActivationBound startDim outputDim :=
+
+  let activationLower := fun d =>
+    AffineBounds.weightedSumLowerBound
+      (original.weight d)
+      bound.activationLower
+      bound.activationUpper +
+    AffineExpression.constant (original.bias d)
+  let activationUpper := fun d =>
+    AffineBounds.weightedSumUpperBound
+      (original.weight d)
+      bound.activationLower
+      bound.activationUpper +
+    AffineExpression.constant (original.bias d)
+
+  let errorLower := fun a =>
+    AffineBounds.weightedSumLowerBound
+      (fun b => original.weight a b - quantized.weight a b)
+      bound.activationLower
+      bound.activationUpper +
+    AffineBounds.weightedSumLowerBound
+      (quantized.weight a)
+      bound.errorLower
+      bound.errorUpper +
+    AffineExpression.constant (original.bias a - quantized.bias a)
+  let errorUpper := fun a =>
+    AffineBounds.weightedSumUpperBound
+      (fun b => original.weight a b - quantized.weight a b)
+      bound.activationLower
+      bound.activationUpper +
+    AffineBounds.weightedSumUpperBound
+      (quantized.weight a)
+      bound.errorLower
+      bound.errorUpper +
+    AffineExpression.constant (original.bias a - quantized.bias a)
+
+  { activationLower, activationUpper, errorLower, errorUpper }
 
 theorem propagate_linear_holds
     {startDim inputDim outputDim : ℕ}
@@ -59,8 +94,25 @@ def propagateRelu
     {startDim length : ℕ}
     (bound : ActivationBound startDim length)
     (domain : InputDomain startDim) :
-    ActivationBound startDim length := by
-  sorry
+    ActivationBound startDim length :=
+
+  let lowerBound := fun (expression : AffineExpression startDim) =>
+    AffineBounds.reluLowerBound
+      expression
+      (AffineBounds.domainLowerBound expression domain)
+      (AffineBounds.domainUpperBound expression domain)
+  let upperBound := fun (expression : AffineExpression startDim) =>
+    AffineBounds.reluUpperBound
+      expression
+      (AffineBounds.domainLowerBound expression domain)
+      (AffineBounds.domainUpperBound expression domain)
+
+  {
+    activationLower := fun d => lowerBound (bound.activationLower d)
+    activationUpper := fun d => upperBound (bound.activationUpper d)
+    errorLower := fun d => -(upperBound (-(bound.errorLower d)))
+    errorUpper := fun d => upperBound (bound.errorUpper d)
+  }
 
 theorem propagate_relu_holds
     {startDim length : ℕ}
@@ -79,8 +131,41 @@ theorem propagate_relu_holds
 def propagation {startDim : ℕ} (domain : InputDomain startDim) :
     BoundPropagation
       { input : Vec startDim // domain.Contains input}
-      (ActivationBound startDim) :=
-  sorry
+      (ActivationBound startDim) where
+
+  Holds := fun input bound original quantized =>
+    ActivationBound.Holds bound input.val original quantized
+
+  propagateLinear := propagateLinear
+
+  propagate_linear_holds := fun
+      input
+      bound
+      original
+      quantized
+      originalInput
+      quantizedInput
+      h_bound_holds =>
+    propagate_linear_holds
+      bound
+      input
+      original
+      quantized
+      originalInput
+      quantizedInput
+      h_bound_holds
+
+  propagateRelu := fun bound => propagateRelu bound domain
+
+  propagate_relu_holds := fun input bound original quantized h_bound_holds =>
+    propagate_relu_holds
+      bound
+      domain
+      input
+      original
+      quantized
+      input.property
+      h_bound_holds
 
 def startBound (startDim : ℕ) : ActivationBound startDim startDim :=
   {
@@ -95,7 +180,20 @@ def bound
     {arch : Architecture inputDim outputDim}
     (domain : InputDomain inputDim)
     (original quantized : Parameters arch) : ℚ :=
-  sorry
+
+  let outputBound := (propagation domain).propagateNetwork
+    (startBound inputDim)
+    original
+    quantized
+  let errorLower := fun d =>
+    AffineBounds.domainLowerBound (outputBound.errorLower d) domain
+  let errorUpper := fun d =>
+    AffineBounds.domainUpperBound (outputBound.errorUpper d) domain
+
+  (Finset.univ : Finset (Fin outputDim)).fold
+    max
+    0
+    (max |errorLower| |errorUpper|)
 
 theorem bound_holds
     {inputDim outputDim : ℕ}
