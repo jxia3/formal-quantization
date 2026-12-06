@@ -12,6 +12,11 @@ namespace FormalQuantization
 
 abbrev Vec (length : ℕ) := Fin length → ℚ
 
+def Vec.Bounded
+    {length : ℕ}
+    (vector lower upper : Vec length) : Prop :=
+  ∀ d : Fin length, lower d ≤ vector d ∧ vector d ≤ upper d
+
 def Vec.relu {length : ℕ} (vector : Vec length) : Vec length :=
   max vector 0
 
@@ -86,6 +91,6 @@ def InputDomain.Contains
     {length : ℕ}
     (domain : InputDomain length)
     (input : Vec length) : Prop :=
-  ∀ d : Fin length, domain.lower d ≤ input d ∧ input d ≤ domain.upper d
+  input.Bounded domain.lower domain.upper
 
 end FormalQuantization

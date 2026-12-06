@@ -4,6 +4,7 @@ public import FormalQuantization.Framework.Network
 public import Mathlib.Algebra.Order.Group.MinMax
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Algebra.Order.Ring.Rat
+public import Mathlib.Data.Matrix.Mul
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.SplitIfs
@@ -64,11 +65,9 @@ def weightedSumUpperBound
 theorem weighted_sum_range_bounds
     {length : ℕ}
     (weights values lower upper : Vec length)
-    (h_bound : ∀ d, lower d ≤ values d ∧ values d ≤ upper d) :
-    weightedSumLowerBound weights lower upper ≤
-      (∑ d : Fin length, weights d * values d) ∧
-    (∑ d : Fin length, weights d * values d) ≤
-      weightedSumUpperBound weights lower upper := by
+    (h_bound : values.Bounded lower upper) :
+    weightedSumLowerBound weights lower upper ≤ dotProduct weights values ∧
+    dotProduct weights values ≤ weightedSumUpperBound weights lower upper := by
   dsimp only [weightedSumLowerBound, weightedSumUpperBound]
   apply And.intro
   {
@@ -111,5 +110,13 @@ theorem relu_difference_bounds (first second : ℚ) :
     split_ifs <;> linarith
   . simp only [max_def]
     split_ifs <;> linarith
+
+theorem relu_unstable_bound
+    (value lower upper : ℚ)
+    (h_unstable : lower < 0 ∧ 0 < upper)
+    (h_lower_bound : lower ≤ value)
+    (h_upper_bound : value ≤ upper) :
+    max value 0 ≤ (upper / (upper - lower)) * (value - lower) := by
+  sorry
 
 end FormalQuantization.ScalarBounds

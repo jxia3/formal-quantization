@@ -4,6 +4,7 @@ public import FormalQuantization.Framework.Network
 public import Mathlib.Algebra.Group.TransferInstance
 public import Mathlib.Algebra.Module.LinearMap.Rat
 public import Mathlib.Algebra.Module.TransferInstance
+public import Mathlib.Data.Matrix.Mul
 
 @[expose] public section
 
@@ -49,7 +50,7 @@ def AffineExpression.evaluate
     {length : ℕ}
     (expression : AffineExpression length)
     (input : Vec length) : ℚ :=
-  (∑ d : Fin length, expression.weights d * input d) + expression.bias
+  dotProduct expression.weights input + expression.bias
 
 @[simp]
 theorem AffineExpression.constant_evaluation
@@ -65,7 +66,7 @@ theorem AffineExpression.variable_evaluation
     (index : Fin length)
     (input : Vec length) :
     (AffineExpression.variable index).evaluate input = input index := by
-  simp [AffineExpression.evaluate, AffineExpression.variable]
+  simp [AffineExpression.evaluate, AffineExpression.variable, dotProduct]
 
 theorem AffineExpression.add_evaluation
     {length : ℕ}
@@ -78,6 +79,7 @@ theorem AffineExpression.add_evaluation
   have h_bias_sum : (first + second).bias = first.bias + second.bias := rfl
   simp only [
     AffineExpression.evaluate,
+    dotProduct,
     h_weight_sum,
     h_bias_sum,
     add_mul,
