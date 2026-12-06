@@ -2,7 +2,8 @@ module
 
 public import FormalQuantization.Framework.BoundPropagation
 public import FormalQuantization.Framework.Network
-public import FormalQuantization.Framework.ScalarBounds
+
+import FormalQuantization.Framework.ScalarBounds
 
 @[expose] public section
 
@@ -143,7 +144,7 @@ def propagation : BoundPropagation Unit ActivationBound where
   propagate_relu_holds := fun _ bound original quantized h_bound_holds =>
     propagate_relu_holds bound original quantized h_bound_holds
 
-def convert_domain
+def convertDomain
     {length : ℕ}
     (domain : InputDomain length) : ActivationBound length :=
   {
@@ -157,7 +158,7 @@ def bound
     (domain : InputDomain inputDim)
     (original quantized : Parameters arch) : ℚ :=
   let outputBound := propagation.propagateNetwork
-    (convert_domain domain)
+    (convertDomain domain)
     original
     quantized
   (Finset.univ : Finset (Fin outputDim)).fold max 0 outputBound.error
@@ -173,16 +174,16 @@ theorem bound_holds
     |original.forward input index - quantized.forward input index|
       ≤ bound domain original quantized := by
 
-  have h_input_holds : (convert_domain domain).Holds input input := by
+  have h_input_holds : (convertDomain domain).Holds input input := by
     dsimp only [ActivationBound.Holds]
     intro d
     apply And.intro
     . exact abs_le_max_abs_abs (h_input_domain d).left (h_input_domain d).right
-    . simp [convert_domain]
+    . simp [convertDomain]
 
   have h_output_holds := propagation.propagate_network_holds
     ()
-    (convert_domain domain)
+    (convertDomain domain)
     original
     quantized
     input

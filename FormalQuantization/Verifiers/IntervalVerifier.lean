@@ -196,7 +196,7 @@ def propagation : BoundPropagation Unit ActivationBound where
   propagate_relu_holds := fun _ bound original quantized h_bound_holds =>
     propagate_relu_holds bound original quantized h_bound_holds
 
-def convert_domain
+def convertDomain
     {length : ℕ}
     (domain : InputDomain length) : ActivationBound length :=
   {
@@ -212,7 +212,7 @@ def bound
     (domain : InputDomain inputDim)
     (original quantized : Parameters arch) : ℚ :=
   let outputBound := propagation.propagateNetwork
-    (convert_domain domain)
+    (convertDomain domain)
     original
     quantized
   (Finset.univ : Finset (Fin outputDim)).fold
@@ -231,18 +231,18 @@ theorem bound_holds
     |original.forward input index - quantized.forward input index|
       ≤ bound domain original quantized := by
 
-  have h_input_holds : (convert_domain domain).Holds input input := by
+  have h_input_holds : (convertDomain domain).Holds input input := by
     dsimp only [ActivationBound.Holds]
     intro d
     repeat' apply And.intro
     · exact (h_input_domain d).left
     · exact (h_input_domain d).right
-    · simp [convert_domain]
-    · simp [convert_domain]
+    · simp [convertDomain]
+    · simp [convertDomain]
 
   have h_output_holds := propagation.propagate_network_holds
     ()
-    (convert_domain domain)
+    (convertDomain domain)
     original
     quantized
     input

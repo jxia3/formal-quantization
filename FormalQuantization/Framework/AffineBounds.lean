@@ -1,6 +1,7 @@
 module
 
 public import FormalQuantization.Framework.AffineExpression
+public import FormalQuantization.Framework.Network
 public import FormalQuantization.Framework.ScalarBounds
 
 @[expose] public section
