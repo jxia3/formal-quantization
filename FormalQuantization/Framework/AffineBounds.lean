@@ -37,12 +37,14 @@ theorem domain_range_bounds
     (h_input_domain : domain.Contains input) :
     domainLowerBound expression domain ≤ expression.evaluate input ∧
     expression.evaluate input ≤ domainUpperBound expression domain := by
+
   have h_sum_bounds := ScalarBounds.weighted_sum_range_bounds
     expression.weights
     input
     domain.lower
     domain.upper
     h_input_domain
+
   apply And.intro
   . dsimp only [domainLowerBound, AffineExpression.evaluate]
     exact add_le_add_left h_sum_bounds.left expression.bias

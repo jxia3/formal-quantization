@@ -74,16 +74,14 @@ theorem AffineExpression.add_evaluation
     (input : Vec length) :
     (first + second).evaluate input =
       first.evaluate input + second.evaluate input := by
-  have h_weight_sum (d : Fin length) :
-    (first + second).weights d = first.weights d + second.weights d := rfl
+  have h_weight_sum :
+    (first + second).weights = first.weights + second.weights := rfl
   have h_bias_sum : (first + second).bias = first.bias + second.bias := rfl
   simp only [
     AffineExpression.evaluate,
-    dotProduct,
     h_weight_sum,
     h_bias_sum,
-    add_mul,
-    Finset.sum_add_distrib,
+    add_dotProduct,
   ]
   ac_rfl
 

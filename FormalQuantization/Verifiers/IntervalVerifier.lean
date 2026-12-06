@@ -3,6 +3,8 @@ module
 public import FormalQuantization.Framework.BoundPropagation
 public import FormalQuantization.Framework.Network
 public import FormalQuantization.Framework.ScalarBounds
+public import Mathlib.Algebra.Order.Group.Abs
+public import Mathlib.Data.Finset.Fold
 
 @[expose] public section
 
@@ -100,11 +102,10 @@ theorem propagate_linear_holds
       h_error_bound
 
     simp only [Linear.forward_difference]
+    simp [add_sub_assoc]
     apply And.intro
-    . simp [add_sub_assoc]
-      exact add_le_add h_weight_error.left h_input_error.left
-    . simp [add_sub_assoc]
-      exact add_le_add h_weight_error.right h_input_error.right
+    . exact add_le_add h_weight_error.left h_input_error.left
+    . exact add_le_add h_weight_error.right h_input_error.right
   }
 
 def propagateRelu
@@ -126,7 +127,7 @@ theorem propagate_relu_holds
 
   dsimp only [ActivationBound.Holds, Vec.Bounded] at h_bound_holds
   rcases h_bound_holds with ⟨h_activation_bound, h_error_bound⟩
-  dsimp only [ActivationBound.Holds, Vec.Bounded, propagateRelu]
+  dsimp only [ActivationBound.Holds, Vec.Bounded, propagateRelu, Vec.relu]
   apply And.intro
 
   {
@@ -140,7 +141,6 @@ theorem propagate_relu_holds
     have h_difference_bounds := ScalarBounds.relu_difference_bounds
       (original d)
       (quantized d)
-
     apply And.intro
     . exact le_trans
         (min_le_min (h_error_bound d).left le_rfl)
@@ -211,7 +211,6 @@ theorem bound_holds
     apply And.intro
     . exact h_input_domain
     . simp [Vec.Bounded]
-
   have h_output_holds := propagation.propagate_network_holds
     ()
     (convertDomain domain)
