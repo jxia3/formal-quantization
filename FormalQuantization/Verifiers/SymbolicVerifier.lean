@@ -184,6 +184,58 @@ def reluErrorUpperBound
   else
     AffineBounds.reluUpperBound (bound.errorUpper index) domain
 
+theorem relu_error_range_bounds
+    {startDim length : ℕ}
+    (bound : ActivationBound startDim length)
+    (domain : InputDomain startDim)
+    (input : Vec startDim)
+    (original quantized : Vec length)
+    (index : Fin length)
+    (h_input_domain : domain.Contains input)
+    (h_bound_holds : bound.Holds input original quantized) :
+    (reluErrorLowerBound bound domain index).evaluate input ≤
+      max (original index) 0 - max (quantized index) 0 ∧
+    max (original index) 0 - max (quantized index) 0 ≤
+      (reluErrorUpperBound bound domain index).evaluate input := by
+
+  rcases h_bound_holds with ⟨h_activation_bound, h_error_bound⟩
+  rcases h_activation_bound index with ⟨h_activation_lower, h_activation_upper⟩
+  rcases h_error_bound index with ⟨h_error_lower, h_error_upper⟩
+  simp only [Pi.sub_apply] at h_error_lower h_error_upper
+
+  have h_domain_bounds (expression : AffineExpression startDim) :=
+    AffineBounds.domain_range_bounds expression domain input h_input_domain
+  have h_original_lower := (h_domain_bounds (bound.activationLower index)).left
+  have h_original_upper := (h_domain_bounds (bound.activationUpper index)).right
+  have h_quantized_lower :=
+    (h_domain_bounds
+      (bound.activationLower index - bound.errorUpper index)).left
+  have h_quantized_upper :=
+    (h_domain_bounds
+      (bound.activationUpper index - bound.errorLower index)).right
+
+  rw [AffineExpression.subtract_evaluation]
+    at h_quantized_lower h_quantized_upper
+  dsimp only [reluErrorLowerBound, reluErrorUpperBound]
+  split_ifs with h_active h_inactive
+
+  {
+    rcases h_active with ⟨h_original_active, h_quantized_active⟩
+    simp only [max_def]
+    apply And.intro <;> split_ifs <;> linarith
+  }
+  {
+    rcases h_inactive with ⟨h_original_inactive, h_quantized_inactive⟩
+    simp only [AffineExpression.constant_evaluation, max_def]
+    apply And.intro <;> split_ifs <;> linarith
+  }
+  {
+    apply AffineBounds.relu_difference_range_bounds
+    . exact h_input_domain
+    . exact h_error_lower
+    . exact h_error_upper
+  }
+
 def propagateRelu
     {startDim length : ℕ}
     (bound : ActivationBound startDim length)
@@ -211,21 +263,9 @@ theorem propagate_relu_holds
       (Vec.relu quantized) := by
 
   have h_relu_bounds (expression : AffineExpression startDim) :=
-    let h_domain_bounds := AffineBounds.domain_range_bounds
-      expression
-      domain
-      input
-      h_input_domain
-    AffineBounds.relu_range_bounds
-      expression
-      (AffineBounds.domainLowerBound expression domain)
-      (AffineBounds.domainUpperBound expression domain)
-      input
-      h_domain_bounds.left
-      h_domain_bounds.right
-
+    AffineBounds.relu_range_bounds expression domain input h_input_domain
   dsimp only [ActivationBound.Holds] at h_bound_holds
-  rcases h_bound_holds with ⟨h_activation_bound, h_error_bound⟩
+  have h_activation_bound := h_bound_holds.left
   dsimp only [
     ActivationBound.Holds,
     AffineBounds.VectorBounded,
@@ -236,43 +276,23 @@ theorem propagate_relu_holds
 
   apply And.intro
   {
-    intro d
-    have h_lower_bound := (h_relu_bounds (bound.activationLower d)).left
-    have h_upper_bound := (h_relu_bounds (bound.activationUpper d)).right
+    intro index
+    have h_lower_bound := (h_relu_bounds (bound.activationLower index)).left
+    have h_upper_bound := (h_relu_bounds (bound.activationUpper index)).right
+
     apply And.intro
     . exact le_trans
         h_lower_bound
-        (max_le_max (h_activation_bound d).left le_rfl)
+        (max_le_max (h_activation_bound index).left le_rfl)
     . exact le_trans
-        (max_le_max (h_activation_bound d).right le_rfl)
+        (max_le_max (h_activation_bound index).right le_rfl)
         h_upper_bound
   }
   {
-    intro d
-    have h_difference_bounds := ScalarBounds.relu_difference_bounds
-      (original d)
-      (quantized d)
-    have h_lower_bound := (h_relu_bounds (bound.errorLower d)).right
-    have h_upper_bound := (h_relu_bounds (bound.errorUpper d)).right
-
-    apply And.intro
-    {
-      calc
-        _ ≤ min ((bound.errorLower d).evaluate input) 0 := by
-          apply AffineBounds.relu_minimum_lower_bound
-          exact h_lower_bound
-        _ ≤ min (original d - quantized d) 0 :=
-          min_le_min (h_error_bound d).left le_rfl
-        _ ≤ _ := h_difference_bounds.left
-    }
-    {
-      calc
-        _ ≤ max (original d - quantized d) 0 :=
-          h_difference_bounds.right
-        _ ≤ max ((bound.errorUpper d).evaluate input) 0 :=
-          max_le_max (h_error_bound d).right le_rfl
-        _ ≤ _ := h_upper_bound
-    }
+    intro index
+    apply relu_error_range_bounds
+    . exact h_input_domain
+    . exact h_bound_holds
   }
 
 def propagation {startDim : ℕ} (domain : InputDomain startDim) :
