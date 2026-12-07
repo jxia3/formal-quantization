@@ -98,6 +98,18 @@ theorem relu_absolute_bound (value : ℚ) : |max value 0| ≤ |value| := by
   | inl h_negative => simp [h_negative]
   | inr h_positive => simp [h_positive]
 
+theorem relu_unstable_bound
+    (value lower upper : ℚ)
+    (h_unstable : lower < 0 ∧ 0 < upper)
+    (h_lower_bound : lower ≤ value)
+    (h_upper_bound : value ≤ upper) :
+    max value 0 ≤ (upper / (upper - lower)) * (value - lower) := by
+  rcases h_unstable with ⟨h_lower_negative, h_upper_positive⟩
+  have h_denominator_positive : 0 < upper - lower := by linarith
+  apply max_le <;>
+    rw [div_mul_eq_mul_div, le_div_iff₀ h_denominator_positive] <;>
+    nlinarith
+
 theorem relu_absolute_difference_bound (first second : ℚ) :
     |max first 0 - max second 0| ≤ |first - second| :=
   abs_max_sub_max_le_abs first second 0
@@ -142,19 +154,5 @@ theorem relu_error_range_bounds
     split_ifs <;> linarith
   . simp only [reluErrorUpperBound, reluError, max_def]
     split_ifs <;> linarith
-
-theorem relu_unstable_bound
-    (value lower upper : ℚ)
-    (h_unstable : lower < 0 ∧ 0 < upper)
-    (h_lower_bound : lower ≤ value)
-    (h_upper_bound : value ≤ upper) :
-    max value 0 ≤ (upper / (upper - lower)) * (value - lower) := by
-  rcases h_unstable with ⟨h_lower_negative, h_upper_positive⟩
-  have h_denominator_positive : 0 < upper - lower := by linarith
-  apply max_le
-  . rw [div_mul_eq_mul_div, le_div_iff₀ h_denominator_positive]
-    nlinarith
-  . rw [div_mul_eq_mul_div, le_div_iff₀ h_denominator_positive]
-    nlinarith
 
 end FormalQuantization.ScalarBounds

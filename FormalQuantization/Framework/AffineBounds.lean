@@ -120,7 +120,9 @@ theorem weighted_sum_range_bounds
 def reluLowerBound
     {length : ℕ}
     (expression : AffineExpression length)
-    (lower upper : ℚ) : AffineExpression length :=
+    (domain : InputDomain length) : AffineExpression length :=
+  let lower := domainLowerBound expression domain
+  let upper := domainUpperBound expression domain
   if -lower ≤ upper then
     expression
   else
@@ -129,7 +131,9 @@ def reluLowerBound
 def reluUpperBound
     {length : ℕ}
     (expression : AffineExpression length)
-    (lower upper : ℚ) : AffineExpression length :=
+    (domain : InputDomain length) : AffineExpression length :=
+  let lower := domainLowerBound expression domain
+  let upper := domainUpperBound expression domain
   if upper ≤ 0 then
     AffineExpression.constant 0
   else if 0 ≤ lower then
@@ -140,14 +144,13 @@ def reluUpperBound
 theorem relu_range_bounds
     {length : ℕ}
     (expression : AffineExpression length)
-    (lower upper : ℚ)
+    (domain : InputDomain length)
     (input : Vec length)
-    (h_lower_bound : lower ≤ expression.evaluate input)
-    (h_upper_bound : expression.evaluate input ≤ upper) :
-    (reluLowerBound expression lower upper).evaluate input ≤
+    (h_input_domain : domain.Contains input) :
+    (reluLowerBound expression domain).evaluate input ≤
       max (expression.evaluate input) 0 ∧
     max (expression.evaluate input) 0 ≤
-      (reluUpperBound expression lower upper).evaluate input := by
+      (reluUpperBound expression domain).evaluate input := by
   apply And.intro
   {
     dsimp only [reluLowerBound]
@@ -157,21 +160,18 @@ theorem relu_range_bounds
       exact le_max_right (expression.evaluate input) 0
   }
   {
+    rcases domain_range_bounds expression domain input h_input_domain with
+      ⟨h_lower_bound, h_upper_bound⟩
     dsimp only [reluUpperBound]
     split_ifs with h_negative h_positive
     . simp [
-        h_upper_bound.trans h_negative,
-        AffineExpression.constant_evaluation,
-      ]
+      h_upper_bound.trans h_negative,
+      AffineExpression.constant_evaluation,
+    ]
     . simp [h_positive.trans h_lower_bound]
-    . simp only [
-        ← AffineExpression.linear_map_evaluation input,
-        map_smul,
-        map_sub,
-        smul_eq_mul,
-      ]
-      simp only [
-        AffineExpression.linear_map_evaluation,
+    . rw [
+        AffineExpression.scale_evaluation,
+        AffineExpression.subtract_evaluation,
         AffineExpression.constant_evaluation,
       ]
       apply ScalarBounds.relu_unstable_bound
@@ -180,20 +180,41 @@ theorem relu_range_bounds
       . exact h_upper_bound
   }
 
-theorem relu_minimum_lower_bound
+theorem relu_difference_range_bounds
     {length : ℕ}
-    (expression upper : AffineExpression length)
+    (first second : ℚ)
+    (lower upper : AffineExpression length)
+    (domain : InputDomain length)
     (input : Vec length)
-    (h_upper_bound : max (expression.evaluate input) 0 ≤ upper.evaluate input) :
-    (expression - upper).evaluate input
-      ≤ min (expression.evaluate input) 0 := by
-  rw [
-    ← AffineExpression.linear_map_evaluation input (expression - upper),
-    map_sub,
-  ]
-  simp only [AffineExpression.linear_map_evaluation]
-  rw [max_le_iff] at h_upper_bound
-  rcases h_upper_bound with ⟨h_expression_bound, h_upper_positive⟩
-  apply le_min <;> linarith
+    (h_input_domain : domain.Contains input)
+    (h_error_lower : lower.evaluate input ≤ first - second)
+    (h_error_upper : first - second ≤ upper.evaluate input) :
+    (lower - reluUpperBound lower domain).evaluate input ≤
+      max first 0 - max second 0 ∧
+    max first 0 - max second 0 ≤
+      (reluUpperBound upper domain).evaluate input := by
+
+  have h_relu_lower_bound :=
+    (relu_range_bounds lower domain input h_input_domain).right
+  have h_relu_upper_bound :=
+    (relu_range_bounds upper domain input h_input_domain).right
+  have h_difference_bounds :=
+    ScalarBounds.relu_difference_bounds first second
+  rw [max_le_iff] at h_relu_lower_bound h_relu_upper_bound
+  rw [AffineExpression.subtract_evaluation]
+
+  apply And.intro
+  {
+    calc
+      _ ≤ min (first - second) 0 :=
+        by apply le_min <;> linarith
+      _ ≤ _ := h_difference_bounds.left
+  }
+  {
+    calc
+      _ ≤ max (first - second) 0 :=
+        h_difference_bounds.right
+      _ ≤ _ := by apply max_le <;> linarith
+  }
 
 end FormalQuantization.AffineBounds

@@ -8,6 +8,8 @@ public import Mathlib.Algebra.Order.Group.Abs
 public import Mathlib.Data.Finset.Fold
 
 import FormalQuantization.Framework.ScalarBounds
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.SplitIfs
 
 @[expose] public section
 
@@ -137,28 +139,62 @@ theorem propagate_linear_holds
     . exact add_le_add h_weight_error.right h_input_error.right
   }
 
+abbrev reluJointlyActive
+    {startDim length : ℕ}
+    (bound : ActivationBound startDim length)
+    (domain : InputDomain startDim)
+    (index : Fin length) : Prop :=
+  0 ≤ AffineBounds.domainLowerBound (bound.activationLower index) domain ∧
+  0 ≤ AffineBounds.domainLowerBound
+    (bound.activationLower index - bound.errorUpper index)
+    domain
+
+abbrev reluJointlyInactive
+    {startDim length : ℕ}
+    (bound : ActivationBound startDim length)
+    (domain : InputDomain startDim)
+    (index : Fin length) : Prop :=
+  AffineBounds.domainUpperBound (bound.activationUpper index) domain ≤ 0 ∧
+  AffineBounds.domainUpperBound
+    (bound.activationUpper index - bound.errorLower index)
+    domain ≤ 0
+
+def reluErrorLowerBound
+    {startDim length : ℕ}
+    (bound : ActivationBound startDim length)
+    (domain : InputDomain startDim)
+    (index : Fin length) : AffineExpression startDim :=
+  if reluJointlyActive bound domain index then
+    bound.errorLower index
+  else if reluJointlyInactive bound domain index then
+    AffineExpression.constant 0
+  else
+    bound.errorLower index -
+      AffineBounds.reluUpperBound (bound.errorLower index) domain
+
+def reluErrorUpperBound
+    {startDim length : ℕ}
+    (bound : ActivationBound startDim length)
+    (domain : InputDomain startDim)
+    (index : Fin length) : AffineExpression startDim :=
+  if reluJointlyActive bound domain index then
+    bound.errorUpper index
+  else if reluJointlyInactive bound domain index then
+    AffineExpression.constant 0
+  else
+    AffineBounds.reluUpperBound (bound.errorUpper index) domain
+
 def propagateRelu
     {startDim length : ℕ}
     (bound : ActivationBound startDim length)
-    (domain : InputDomain startDim) :
-    ActivationBound startDim length :=
-
-  let lowerBound := fun (expression : AffineExpression startDim) =>
-    AffineBounds.reluLowerBound
-      expression
-      (AffineBounds.domainLowerBound expression domain)
-      (AffineBounds.domainUpperBound expression domain)
-  let upperBound := fun (expression : AffineExpression startDim) =>
-    AffineBounds.reluUpperBound
-      expression
-      (AffineBounds.domainLowerBound expression domain)
-      (AffineBounds.domainUpperBound expression domain)
-
+    (domain : InputDomain startDim) : ActivationBound startDim length :=
   {
-    activationLower := fun d => lowerBound (bound.activationLower d)
-    activationUpper := fun d => upperBound (bound.activationUpper d)
-    errorLower := fun d => bound.errorLower d - upperBound (bound.errorLower d)
-    errorUpper := fun d => upperBound (bound.errorUpper d)
+    activationLower := fun d =>
+      AffineBounds.reluLowerBound (bound.activationLower d) domain
+    activationUpper := fun d =>
+      AffineBounds.reluUpperBound (bound.activationUpper d) domain
+    errorLower := reluErrorLowerBound bound domain
+    errorUpper := reluErrorUpperBound bound domain
   }
 
 theorem propagate_relu_holds

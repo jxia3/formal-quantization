@@ -98,4 +98,21 @@ theorem AffineExpression.linear_map_evaluation
     AffineExpression.evaluateLinearMap input expression =
       expression.evaluate input := rfl
 
+theorem AffineExpression.subtract_evaluation
+    {length : ℕ}
+    (first second : AffineExpression length)
+    (input : Vec length) :
+    (first - second).evaluate input =
+      first.evaluate input - second.evaluate input :=
+  map_sub (AffineExpression.evaluateLinearMap input) first second
+
+theorem AffineExpression.scale_evaluation
+    {length : ℕ}
+    (scalar : ℚ)
+    (expression : AffineExpression length)
+    (input : Vec length) :
+    (scalar • expression).evaluate input =
+      scalar * expression.evaluate input :=
+  map_smul (AffineExpression.evaluateLinearMap input) scalar expression
+
 end FormalQuantization
