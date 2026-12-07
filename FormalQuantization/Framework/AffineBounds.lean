@@ -100,20 +100,20 @@ theorem weighted_sum_range_bounds
   apply And.intro
   {
     apply Finset.sum_le_sum
-    intro d _
+    intro index _
     split_ifs with h_weight_bound
-    . exact mul_le_mul_of_nonneg_left (h_bound d).left h_weight_bound
+    . exact mul_le_mul_of_nonneg_left (h_bound index).left h_weight_bound
     . exact mul_le_mul_of_nonpos_left
-        (h_bound d).right
+        (h_bound index).right
         (le_of_not_ge h_weight_bound)
   }
   {
     apply Finset.sum_le_sum
-    intro d _
+    intro index _
     split_ifs with h_weight_bound
-    . exact mul_le_mul_of_nonneg_left (h_bound d).right h_weight_bound
+    . exact mul_le_mul_of_nonneg_left (h_bound index).right h_weight_bound
     . exact mul_le_mul_of_nonpos_left
-        (h_bound d).left
+        (h_bound index).left
         (le_of_not_ge h_weight_bound)
   }
 
@@ -165,9 +165,9 @@ theorem relu_range_bounds
     dsimp only [reluUpperBound]
     split_ifs with h_negative h_positive
     . simp [
-      h_upper_bound.trans h_negative,
-      AffineExpression.constant_evaluation,
-    ]
+        h_upper_bound.trans h_negative,
+        AffineExpression.constant_evaluation,
+      ]
     . simp [h_positive.trans h_lower_bound]
     . rw [
         AffineExpression.scale_evaluation,
@@ -194,13 +194,13 @@ theorem relu_difference_range_bounds
     max first 0 - max second 0 ≤
       (reluUpperBound upper domain).evaluate input := by
 
-  have h_relu_lower_bound :=
+  have h_relu_lower :=
     (relu_range_bounds lower domain input h_input_domain).right
-  have h_relu_upper_bound :=
+  have h_relu_upper :=
     (relu_range_bounds upper domain input h_input_domain).right
   have h_difference_bounds :=
     ScalarBounds.relu_difference_bounds first second
-  rw [max_le_iff] at h_relu_lower_bound h_relu_upper_bound
+  rw [max_le_iff] at h_relu_lower h_relu_upper
   rw [AffineExpression.subtract_evaluation]
 
   apply And.intro

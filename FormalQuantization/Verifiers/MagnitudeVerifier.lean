@@ -170,9 +170,11 @@ theorem bound_holds
 
   have h_input_holds : (convertDomain domain).Holds input input := by
     dsimp only [ActivationBound.Holds]
-    intro d
+    intro index
     apply And.intro
-    . exact abs_le_max_abs_abs (h_input_domain d).left (h_input_domain d).right
+    . exact abs_le_max_abs_abs
+        (h_input_domain index).left
+        (h_input_domain index).right
     . simp [convertDomain]
   have h_output_holds := propagation.propagate_network_holds
     ()

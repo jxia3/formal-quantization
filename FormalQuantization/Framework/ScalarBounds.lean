@@ -72,25 +72,25 @@ theorem weighted_sum_range_bounds
   apply And.intro
   {
     apply Finset.sum_le_sum
-    intro d _
+    intro index _
     exact (weighted_scalar_range_bounds
-      (weights d)
-      (values d)
-      (lower d)
-      (upper d)
-      (h_bound d).left
-      (h_bound d).right).left
+      (weights index)
+      (values index)
+      (lower index)
+      (upper index)
+      (h_bound index).left
+      (h_bound index).right).left
   }
   {
     apply Finset.sum_le_sum
-    intro d _
+    intro index _
     exact (weighted_scalar_range_bounds
-      (weights d)
-      (values d)
-      (lower d)
-      (upper d)
-      (h_bound d).left
-      (h_bound d).right).right
+      (weights index)
+      (values index)
+      (lower index)
+      (upper index)
+      (h_bound index).left
+      (h_bound index).right).right
   }
 
 theorem relu_absolute_bound (value : ℚ) : |max value 0| ≤ |value| := by

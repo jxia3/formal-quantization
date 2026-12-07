@@ -35,10 +35,10 @@ def Linear.forward
 theorem Linear.forward_difference
     {inputDim outputDim : ℕ}
     (original quantized : Linear inputDim outputDim)
-    (first second : Vec inputDim) :
-    original.forward first - quantized.forward second =
-      Matrix.mulVec (original.weight - quantized.weight) first +
-      Matrix.mulVec quantized.weight (first - second) +
+    (originalInput quantizedInput : Vec inputDim) :
+    original.forward originalInput - quantized.forward quantizedInput =
+      Matrix.mulVec (original.weight - quantized.weight) originalInput +
+      Matrix.mulVec quantized.weight (originalInput - quantizedInput) +
       original.bias - quantized.bias := by
   dsimp only [Linear.forward]
   rw [Matrix.sub_mulVec, Matrix.mulVec_sub]

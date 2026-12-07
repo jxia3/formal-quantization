@@ -7,7 +7,6 @@ public import FormalQuantization.Framework.Network
 public import Mathlib.Algebra.Order.Group.Abs
 public import Mathlib.Data.Finset.Fold
 
-import FormalQuantization.Framework.ScalarBounds
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.SplitIfs
 

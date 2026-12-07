@@ -139,18 +139,18 @@ theorem propagate_relu_holds
 
   apply And.intro
   {
-    intro d
+    intro index
     apply And.intro
-    . exact max_le_max (h_activation_bound d).left le_rfl
-    . exact max_le_max (h_activation_bound d).right le_rfl
+    . exact max_le_max (h_activation_bound index).left le_rfl
+    . exact max_le_max (h_activation_bound index).right le_rfl
   }
   {
-    intro d
+    intro index
     apply ScalarBounds.relu_error_range_bounds
-    . exact (h_activation_bound d).left
-    . exact (h_activation_bound d).right
-    . exact (h_error_bound d).left
-    . exact (h_error_bound d).right
+    . exact (h_activation_bound index).left
+    . exact (h_activation_bound index).right
+    . exact (h_error_bound index).left
+    . exact (h_error_bound index).right
   }
 
 def propagation : BoundPropagation Unit ActivationBound where
