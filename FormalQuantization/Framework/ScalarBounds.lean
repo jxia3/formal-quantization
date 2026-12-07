@@ -111,6 +111,38 @@ theorem relu_difference_bounds (first second : ℚ) :
   . simp only [max_def]
     split_ifs <;> linarith
 
+def reluError (activation error : ℚ) : ℚ :=
+  max activation 0 - max (activation - error) 0
+
+def reluErrorLowerBound (activationLower activationUpper errorLower : ℚ) : ℚ :=
+  if 0 ≤ errorLower then
+    reluError activationLower errorLower
+  else
+    reluError activationUpper errorLower
+
+def reluErrorUpperBound (activationLower activationUpper errorUpper : ℚ) : ℚ :=
+  if 0 ≤ errorUpper then
+    reluError activationUpper errorUpper
+  else
+    reluError activationLower errorUpper
+
+theorem relu_error_range_bounds
+    (original quantized : ℚ)
+    (activationLower activationUpper errorLower errorUpper : ℚ)
+    (h_activation_lower : activationLower ≤ original)
+    (h_activation_upper : original ≤ activationUpper)
+    (h_error_lower : errorLower ≤ original - quantized)
+    (h_error_upper : original - quantized ≤ errorUpper) :
+    reluErrorLowerBound activationLower activationUpper errorLower ≤
+      max original 0 - max quantized 0 ∧
+    max original 0 - max quantized 0 ≤
+      reluErrorUpperBound activationLower activationUpper errorUpper := by
+  apply And.intro
+  . simp only [reluErrorLowerBound, reluError, max_def]
+    split_ifs <;> linarith
+  . simp only [reluErrorUpperBound, reluError, max_def]
+    split_ifs <;> linarith
+
 theorem relu_unstable_bound
     (value lower upper : ℚ)
     (h_unstable : lower < 0 ∧ 0 < upper)

@@ -114,8 +114,16 @@ def propagateRelu
   {
     activationLower := fun d => max (bound.activationLower d) 0
     activationUpper := fun d => max (bound.activationUpper d) 0
-    errorLower := fun d => min (bound.errorLower d) 0
-    errorUpper := fun d => max (bound.errorUpper d) 0
+    errorLower := fun d =>
+      ScalarBounds.reluErrorLowerBound
+        (bound.activationLower d)
+        (bound.activationUpper d)
+        (bound.errorLower d)
+    errorUpper := fun d =>
+      ScalarBounds.reluErrorUpperBound
+        (bound.activationLower d)
+        (bound.activationUpper d)
+        (bound.errorUpper d)
   }
 
 theorem propagate_relu_holds
@@ -138,16 +146,11 @@ theorem propagate_relu_holds
   }
   {
     intro d
-    have h_difference_bounds := ScalarBounds.relu_difference_bounds
-      (original d)
-      (quantized d)
-    apply And.intro
-    . exact le_trans
-        (min_le_min (h_error_bound d).left le_rfl)
-        h_difference_bounds.left
-    . exact le_trans
-        h_difference_bounds.right
-        (max_le_max (h_error_bound d).right le_rfl)
+    apply ScalarBounds.relu_error_range_bounds
+    . exact (h_activation_bound d).left
+    . exact (h_activation_bound d).right
+    . exact (h_error_bound d).left
+    . exact (h_error_bound d).right
   }
 
 def propagation : BoundPropagation Unit ActivationBound where
