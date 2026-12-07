@@ -88,7 +88,54 @@ theorem propagate_linear_holds
       input
       (original.forward originalInput)
       (quantized.forward quantizedInput) := by
-  sorry
+
+  dsimp only [ActivationBound.Holds] at h_bound_holds
+  rcases h_bound_holds with ⟨h_activation_bound, h_error_bound⟩
+  dsimp only [
+    ActivationBound.Holds,
+    AffineBounds.VectorBounded,
+    Vec.Bounded,
+    propagateLinear,
+  ]
+
+  apply And.intro
+  {
+    intro outputIndex
+    simp [
+      Linear.forward,
+      AffineExpression.add_evaluation,
+      AffineExpression.constant_evaluation,
+    ]
+    apply AffineBounds.weighted_sum_range_bounds
+    exact h_activation_bound
+  }
+  {
+    intro outputIndex
+    have h_weight_error := AffineBounds.weighted_sum_range_bounds
+      (fun d => original.weight outputIndex d - quantized.weight outputIndex d)
+      originalInput
+      bound.activationLower
+      bound.activationUpper
+      input
+      h_activation_bound
+    have h_input_error := AffineBounds.weighted_sum_range_bounds
+      (quantized.weight outputIndex)
+      (originalInput - quantizedInput)
+      bound.errorLower
+      bound.errorUpper
+      input
+      h_error_bound
+
+    simp only [
+      Linear.forward_difference,
+      AffineExpression.add_evaluation,
+      AffineExpression.constant_evaluation,
+    ]
+    simp [add_sub_assoc]
+    apply And.intro
+    . exact add_le_add h_weight_error.left h_input_error.left
+    . exact add_le_add h_weight_error.right h_input_error.right
+  }
 
 def propagateRelu
     {startDim length : ℕ}
@@ -110,7 +157,7 @@ def propagateRelu
   {
     activationLower := fun d => lowerBound (bound.activationLower d)
     activationUpper := fun d => upperBound (bound.activationUpper d)
-    errorLower := fun d => -(upperBound (-(bound.errorLower d)))
+    errorLower := fun d => bound.errorLower d - upperBound (bound.errorLower d)
     errorUpper := fun d => upperBound (bound.errorUpper d)
   }
 
@@ -126,7 +173,71 @@ theorem propagate_relu_holds
       input
       (Vec.relu original)
       (Vec.relu quantized) := by
-  sorry
+
+  have h_relu_bounds (expression : AffineExpression startDim) :=
+    let h_domain_bounds := AffineBounds.domain_range_bounds
+      expression
+      domain
+      input
+      h_input_domain
+    AffineBounds.relu_range_bounds
+      expression
+      (AffineBounds.domainLowerBound expression domain)
+      (AffineBounds.domainUpperBound expression domain)
+      input
+      h_domain_bounds.left
+      h_domain_bounds.right
+
+  dsimp only [ActivationBound.Holds] at h_bound_holds
+  rcases h_bound_holds with ⟨h_activation_bound, h_error_bound⟩
+  dsimp only [
+    ActivationBound.Holds,
+    AffineBounds.VectorBounded,
+    Vec.Bounded,
+    propagateRelu,
+    Vec.relu,
+  ]
+
+  apply And.intro
+  {
+    intro d
+    have h_lower_bound := (h_relu_bounds (bound.activationLower d)).left
+    have h_upper_bound := (h_relu_bounds (bound.activationUpper d)).right
+    apply And.intro
+    . exact le_trans
+        h_lower_bound
+        (max_le_max (h_activation_bound d).left le_rfl)
+    . exact le_trans
+        (max_le_max (h_activation_bound d).right le_rfl)
+        h_upper_bound
+  }
+  {
+    intro d
+    have h_difference_bounds := ScalarBounds.relu_difference_bounds
+      (original d)
+      (quantized d)
+    have h_lower_bound := (h_relu_bounds (bound.errorLower d)).right
+    have h_upper_bound := (h_relu_bounds (bound.errorUpper d)).right
+
+    apply And.intro
+    {
+      calc
+        _ ≤ min ((bound.errorLower d).evaluate input) 0 := by
+          apply AffineBounds.relu_minimum_lower_bound
+          exact h_lower_bound
+        _ ≤ min (original d - quantized d) 0 :=
+          min_le_min (h_error_bound d).left le_rfl
+        _ ≤ _ := h_difference_bounds.left
+    }
+    {
+      calc
+        _ ≤ max (original d - quantized d) 0 :=
+          h_difference_bounds.right
+        _ ≤ max ((bound.errorUpper d).evaluate input) 0 :=
+          max_le_max (h_error_bound d).right le_rfl
+        _ ≤ _ := h_upper_bound
+    }
+  }
 
 def propagation {startDim : ℕ} (domain : InputDomain startDim) :
     BoundPropagation

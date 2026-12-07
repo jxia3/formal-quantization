@@ -5,6 +5,7 @@ public import FormalQuantization.Framework.Network
 public import FormalQuantization.Framework.ScalarBounds
 public import Mathlib.Data.Matrix.Mul
 
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.SplitIfs
 
 @[expose] public section
@@ -178,5 +179,21 @@ theorem relu_range_bounds
       . exact h_lower_bound
       . exact h_upper_bound
   }
+
+theorem relu_minimum_lower_bound
+    {length : ℕ}
+    (expression upper : AffineExpression length)
+    (input : Vec length)
+    (h_upper_bound : max (expression.evaluate input) 0 ≤ upper.evaluate input) :
+    (expression - upper).evaluate input
+      ≤ min (expression.evaluate input) 0 := by
+  rw [
+    ← AffineExpression.linear_map_evaluation input (expression - upper),
+    map_sub,
+  ]
+  simp only [AffineExpression.linear_map_evaluation]
+  rw [max_le_iff] at h_upper_bound
+  rcases h_upper_bound with ⟨h_expression_bound, h_upper_positive⟩
+  apply le_min <;> linarith
 
 end FormalQuantization.AffineBounds

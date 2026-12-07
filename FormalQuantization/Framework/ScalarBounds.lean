@@ -21,8 +21,8 @@ theorem weighted_sum_magnitude_bound
     |∑ i ∈ set, weights i * values i| ≤
       ∑ i ∈ set, |weights i| * magnitude i := by
   calc
-    _ ≤ ∑ i ∈ set, |weights i * values i| := by
-      exact set.abs_sum_le_sum_abs (fun i => weights i * values i)
+    _ ≤ ∑ i ∈ set, |weights i * values i| :=
+      set.abs_sum_le_sum_abs (fun i => weights i * values i)
     _ = ∑ i ∈ set, |weights i| * |values i| := by
       simp only [abs_mul]
     _ ≤ ∑ i ∈ set, |weights i| * magnitude i := by
@@ -99,8 +99,8 @@ theorem relu_absolute_bound (value : ℚ) : |max value 0| ≤ |value| := by
   | inr h_positive => simp [h_positive]
 
 theorem relu_absolute_difference_bound (first second : ℚ) :
-    |max first 0 - max second 0| ≤ |first - second| := by
-  exact abs_max_sub_max_le_abs first second 0
+    |max first 0 - max second 0| ≤ |first - second| :=
+  abs_max_sub_max_le_abs first second 0
 
 theorem relu_difference_bounds (first second : ℚ) :
     min (first - second) 0 ≤ max first 0 - max second 0 ∧
