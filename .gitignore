@@ -1,2 +1,4 @@
+/artifacts/data
+__pycache__
 /venv
 /.lake
