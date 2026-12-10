@@ -342,9 +342,19 @@ $L(x)$ and $U(x)$ be lower and upper bound vectors, then:
 Error bounds are updated using the same formula applied to the activation and error terms in the previously
 derived linear error equation. ReLU propagation is also similar to the interval verifier when the activation
 is always negative, in which case the error is zero, or when the activation is always positive, in which case
-the error bound stays the same. However, when the ReLU can be either active or inactive, the function is
-nonlinear. Therefore, the verifier constructs linear upper and lower ReLU approximations and propagates the
-state using those bounds to derive affine bounds for the ReLU layer.
+the error bound stays the same. When it crosses zero, ReLU is nonlinear, and the verifier uses a linear
+approximation to derive affine bounds. Specifically, ReLU can be bounded above using the line connecting its
+values at the two endpoint, and from below by either zero or the original expression. Let $l$ and $u$ be
+bounds where $l < 0 < u$, then:
+
+```math
+l \le x \le u \to \text{ReLU}(x) \le \frac{u}{u - l}(x - l)
+```
+
+These bounds remain affine when $x$ is an affine expression. Both the activation and error bounds follow from
+appropriate variations of this expression. Slightly more complex algebra is needed to prove that the linear
+and ReLU propagation rules are correct, but most of the proofs are tedious and uninteresting. Representing
+bounds as affine expressions allows this verifier to achieve far better bounds than previous verifiers.
 
 # Empirical study
 
