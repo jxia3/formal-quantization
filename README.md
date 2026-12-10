@@ -91,6 +91,89 @@ Each layer implements a specific forward operation that is then passed as input 
 
 ## Bound propagation framework
 
+The implemented verification algorithms all carry a bound state through a neural network architecture to
+derive a final bound. In particular, each layer is associated with a propagation function that takes in a
+state and bound proposition and returns an updated state and bound proposition that holds for inputs processed
+by the layer. This can be elegantly expressed in terms of a common framework that defines these components:
+
+```lean
+structure BoundPropagation (Context : Type) (State : ℕ → Type) where
+```
+
+The type is parameterized by a context, which each verifier can define to contain the information they need,
+and a state, which is a type parameterized by a vector dimension to represent different layer sizes. Given a
+state, each verifier proves that a certain predicate holds:
+
+```lean
+Holds
+  {length : ℕ}
+  (context : Context)
+  (state : State length)
+  (original quantized : Vec length) : Prop
+```
+
+This predicate usually states something about the difference between original and quantized activations with
+respect to the verification state. Next, the structure contains propagation functions that transform states
+and theorems certifying that the functions maintain the predicate across layer transitions. For example, the
+function signature and theorem shape for a linear layer is:
+
+```lean
+propagateLinear
+  {inputDim outputDim : ℕ}
+  (state : State inputDim)
+  (original quantized : Linear inputDim outputDim) : State outputDim
+
+propagate_linear_holds
+  {inputDim outputDim : ℕ}
+  (context : Context)
+  (state : State inputDim)
+  (original quantized : Linear inputDim outputDim)
+  (originalInput quantizedInput : Vec inputDim)
+  (h_state_holds : Holds context state originalInput quantizedInput) :
+  Holds
+    context
+    (propagateLinear state original quantized)
+    (original.forward originalInput)
+    (quantized.forward quantizedInput)
+```
+
+The function is straightforward, transforming a state based on the parameters in a layer. The theorem takes
+many arguments, but its overall idea is simple: if the predicate holds for the current state and activations,
+then after the propagation function and layer is applied, the predicate should still hold given the updated
+state and activations. After instantiating the structure for each layer type, the framework provides a network
+propagation function and theorem that composes them:
+
+```lean
+def BoundPropagation.propagateNetwork
+    {Context : Type}
+    {State : ℕ → Type}
+    {inputDim outputDim : ℕ}
+    {arch : Architecture inputDim outputDim}
+    (propagation : BoundPropagation Context State)
+    (state : State inputDim)
+    (original quantized : Parameters arch) : State outputDim
+
+theorem BoundPropagation.propagate_network_holds
+    {Context : Type}
+    {State : ℕ → Type}
+    {inputDim outputDim : ℕ}
+    {arch : Architecture inputDim outputDim}
+    (propagation : BoundPropagation Context State)
+    (context : Context)
+    (state : State inputDim)
+    (original quantized : Parameters arch)
+    (originalInput quantizedInput : Vec inputDim)
+    (h_state_holds :
+      propagation.Holds context state originalInput quantizedInput) :
+    propagation.Holds
+      context
+      (propagation.propagateNetwork state original quantized)
+      (original.forward originalInput)
+      (quantized.forward quantizedInput)
+```
+
+With this framework, each verifier can reuse the composition logic and proofs to derive network bounds.
+
 ## Activation magnitude verifier
 
 ## Activation interval verifier
