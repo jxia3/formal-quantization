@@ -340,7 +340,11 @@ $L(x)$ and $U(x)$ be lower and upper bound vectors, then:
 ```
 
 Error bounds are updated using the same formula applied to the activation and error terms in the previously
-derived linear error equation.
+derived linear error equation. ReLU propagation is also similar to the interval verifier when the activation
+is always negative, in which case the error is zero, or when the activation is always positive, in which case
+the error bound stays the same. However, when the ReLU can be either active or inactive, the function is
+nonlinear. Therefore, the verifier constructs linear upper and lower ReLU approximations and propagates the
+state using those bounds to derive affine bounds for the ReLU layer.
 
 # Empirical study
 
