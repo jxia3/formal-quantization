@@ -240,6 +240,7 @@ Let $M$ and $E$ be the magnitudes and errors before a linear layer, then the upd
 
 ```math
   M' = |W| M + |b| \\
+
   E' = |W - \hat{W}| M + |\hat{W}| E + |b - \hat{b}|
 ```
 
