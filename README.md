@@ -23,7 +23,32 @@ The project implements three separate verifiers for quantization error bounds: a
 activation interval, and symbolic bound. Each algorithm initializes a bound state at the input layer of an
 architecture and calculates how each subsequent layer changes the bounds, deriving a final state at the output
 layer. To abstract common logic, the project implements a bound propagation framework and a series of
-numerical theorems used by all the verifiers.
+numerical theorems used by all the verifiers. The final bound function and theorem shape is:
+
+```lean
+def bound
+    {inputDim outputDim : ℕ}
+    {arch : Architecture inputDim outputDim}
+    (domain : InputDomain inputDim)
+    (original quantized : Parameters arch) : ℚ
+
+theorem bound_holds
+    {inputDim outputDim : ℕ}
+    {arch : Architecture inputDim outputDim}
+    (domain : InputDomain inputDim)
+    (original quantized : Parameters arch)
+    (input : Vec inputDim)
+    (h_input_domain : domain.Contains input)
+    (index : Fin outputDim) :
+    |original.forward input index - quantized.forward input index| ≤
+      bound domain original quantized
+```
+
+This certifies that the maximum difference in any output coordinate between the original and quantized neural
+networks is less than a rational upper bound. The project represents weights and activations using rationals,
+which approximate floating point numbers, for simplicity. A key condition is that the proof is valid over a
+particular input domain, which is reasonable for neural networks because input features are typically
+normalized to be within well-defined ranges.
 
 ## Neural network definition
 
@@ -115,7 +140,7 @@ Holds
 This predicate usually states something about the difference between original and quantized activations with
 respect to the verification state. Next, the structure contains propagation functions that transform states
 and theorems certifying that the functions maintain the predicate across layer transitions. For example, the
-function signature and theorem shape for a linear layer is:
+function and theorem shape for a linear layer is:
 
 ```lean
 propagateLinear
