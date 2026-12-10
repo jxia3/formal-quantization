@@ -326,6 +326,22 @@ def ActivationBound.Holds
     input
 ```
 
+The activation bounds are initialized as identity functions for each index in the input vector, and the error
+bounds are initialized at zero. For linear layers, the verifier uses the same update rule as the interval
+verifier, taking into account sign flips for negative weights, except the lower and upper bounds are
+constructed as weighted sums of all the input coefficients. Let $W$ and $b$ be weights and biases, and let
+$L(x)$ and $U(x)$ be lower and upper bound vectors, then:
+
+```math
+\begin{aligned}
+  L'_i(x) &= \sum_j \min\! \left( W_{ij} L_j(x), W_{ij} U_j(x) \right) + b_i \\
+  U'_i(x) &= \sum_j \max\! \left( W_{ij} L_j(x), W_{ij} U_j(x) \right) + b_i
+\end{aligned}
+```
+
+Error bounds are updated using the same formula applied to the activation and error terms in the previously
+derived linear error equation.
+
 # Empirical study
 
 # LLM Usage
