@@ -239,9 +239,10 @@ activations, and error in the biases. The activation magnitude verifier uses thi
 Let $M$ and $E$ be the magnitudes and errors before a linear layer, then the update equation is:
 
 ```math
+\begin{gather}
   M' = |W| M + |b| \\
-
   E' = |W - \hat{W}| M + |\hat{W}| E + |b - \hat{b}|
+\end{gather}
 ```
 
 Because ReLU does not increase the magnitude of its input, the verifier simply carries over existing bounds
