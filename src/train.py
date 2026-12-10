@@ -44,7 +44,7 @@ class TrainResult:
     train_metrics: list[TrainMetrics]
     test_metrics: TestMetrics
 
-def run(arch: Architecture, dataset: Dataset, seed: int, verbose: bool = True):
+def run(arch: Architecture, dataset: Dataset, seed: int, verbose: bool = True) -> None:
     directory = MODELS_DIRECTORY / arch.name / f"seed_{seed}"
     directory.mkdir(parents=True, exist_ok=True)
     result = train_model(arch, dataset, seed)

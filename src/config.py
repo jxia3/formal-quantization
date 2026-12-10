@@ -4,11 +4,11 @@ from pathlib import Path
 
 DATA_DIRECTORY = Path("artifacts") / "data"
 MODELS_DIRECTORY = Path("artifacts") / "models"
+SEEDS: list[int] = [0, 1, 2]
+NUM_WORKERS: int = 8
 
 INPUT_SIZE: int = 28 * 28
 OUTPUT_SIZE: int = 10
-SEEDS: list[int] = [0, 1, 2]
-
 INITIAL_LEARNING_RATE: float = 0.003
 TERMINAL_LEARNING_RATE: float = 0.00001
 L2_REGULARIZATION: float = 0.0001
