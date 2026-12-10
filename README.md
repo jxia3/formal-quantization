@@ -251,7 +251,56 @@ are correct. The final rational bound is the maximum absolute error in the final
 
 ## Activation interval verifier
 
+The second verifier is similar to the activation magnitude verifier except that signed intervals are tracked
+instead of absolute magnitudes and errors. The verifier state contains these bounds as pairs of vectors, and
+a simple proposition expresses the bounds:
+
+```lean
+structure ActivationBound (length : ℕ) where
+  activationLower : Vec length
+  activationUpper : Vec length
+  errorLower : Vec length
+  errorUpper : Vec length
+
+def ActivationBound.Holds
+    {length : ℕ}
+    (bound : ActivationBound length)
+    (original quantized : Vec length) : Prop :=
+  original.Bounded bound.activationLower bound.activationUpper ∧
+  (original - quantized).Bounded bound.errorLower bound.errorUpper
+```
+
 ## Symbolic bound verifier
+
+The third verifier takes the idea of interval bounds and extends it to interval bounds that depend on the
+original input to the neural network. Specifically, the bounds are represented as affine functions of the
+input. This allows the verifier to track correlations between bounds at different vector indices when they
+are combined or compared in deeper layers. The verifier uses an auxiliary affine expression type to define
+the state and proposition:
+
+```lean
+structure ActivationBound (startDim length : ℕ) where
+  activationLower : Fin length → AffineExpression startDim
+  activationUpper : Fin length → AffineExpression startDim
+  errorLower : Fin length → AffineExpression startDim
+  errorUpper : Fin length → AffineExpression startDim
+
+def ActivationBound.Holds
+    {startDim length : ℕ}
+    (bound : ActivationBound startDim length)
+    (input : Vec startDim)
+    (original quantized : Vec length) : Prop :=
+  AffineBounds.VectorBounded
+    original
+    bound.activationLower
+    bound.activationUpper
+    input ∧
+  AffineBounds.VectorBounded
+    (original - quantized)
+    bound.errorLower
+    bound.errorUpper
+    input
+```
 
 # Empirical study
 
