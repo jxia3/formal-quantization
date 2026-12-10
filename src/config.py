@@ -7,6 +7,11 @@ MODELS_DIRECTORY = Path("artifacts") / "models"
 
 INPUT_SIZE: int = 28 * 28
 OUTPUT_SIZE: int = 10
+LEARNING_RATES: tuple[float, float] = (0.003, 0.00001)
+L2_REGULARIZATION: float = 0.0001
+TRAIN_BATCH_SIZE: int = 256
+TEST_BATCH_SIZE: int = 1024
+NUM_EPOCHS: int = 50
 SEEDS: list[int] = [0, 1, 2]
 
 @dataclass
