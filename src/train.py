@@ -17,8 +17,9 @@ from data import Dataset
 
 @dataclass
 class BatchMetrics:
-    loss: float
-    accuracy: float
+    total_loss: float
+    num_correct: int
+    num_examples: int
 
 @dataclass
 class TrainMetrics:
@@ -32,11 +33,24 @@ class TestMetrics:
     loss: float
     accuracy: float
 
-def train_model(arch: Architecture, dataset: Dataset, seed: int):
+@dataclass
+class TrainResult:
+    model: nn.Module
+    train_metrics: list[TrainMetrics]
+    test_metrics: TestMetrics
+
+def run(arch: Architecture, dataset: Dataset, seed: int, verbose: bool = True):
+    result = train_model(arch, dataset, seed)
+    if verbose:
+        loss = result.test_metrics.loss
+        accuracy = result.test_metrics.accuracy
+        print(f"Trained model {arch.name} (loss={loss:.3g}, accuracy={accuracy:.3g})", flush=True)
+
+def train_model(arch: Architecture, dataset: Dataset, seed: int) -> TrainResult:
     torch.manual_seed(seed)
     model = create_model(arch)
     optimizer, scheduler = create_optimizer(model)
-    loss_fn = nn.CrossEntropyLoss()
+    loss_fn = nn.CrossEntropyLoss(reduction="none")
 
     train_loader = DataLoader(
         dataset=dataset.train,
@@ -49,10 +63,36 @@ def train_model(arch: Architecture, dataset: Dataset, seed: int):
         batch_size=TEST_BATCH_SIZE,
         shuffle=False,
     )
+    train_metrics = []
 
-    print(model)
-    print(optimizer)
-    print(scheduler)
+    for epoch in range(1, NUM_EPOCHS + 1):
+        total_loss = 0.0
+        num_correct = 0
+        num_examples = 0
+
+        for input_batch, target_batch in train_loader:
+            batch_metrics = train_batch(
+                model=model,
+                optimizer=optimizer,
+                loss_fn=loss_fn,
+                input_batch=input_batch,
+                target_batch=target_batch,
+            )
+            total_loss += batch_metrics.total_loss
+            num_correct += batch_metrics.num_correct
+            num_examples += batch_metrics.num_examples
+
+        train_metrics.append(TrainMetrics(
+            epoch=epoch,
+            learning_rate=optimizer.param_groups[0]["lr"],
+            loss=total_loss / num_examples,
+            accuracy=num_correct / num_examples,
+        ))
+        scheduler.step()
+
+    test_metrics = evaluate_model(model, loss_fn, test_loader)
+
+    return TrainResult(model, train_metrics, test_metrics)
 
 def create_model(arch: Architecture) -> nn.Module:
     layers = []
@@ -83,7 +123,40 @@ def train_batch(
     input_batch: torch.Tensor,
     target_batch: torch.Tensor,
 ) -> BatchMetrics:
-    pass
+    model.train()
+    optimizer.zero_grad()
 
-def evaluate_model(model: nn.Module, loader: DataLoader) -> TestMetrics:
-    pass
+    logits = model(input_batch)
+    losses = loss_fn(logits, target_batch)
+    loss = losses.mean()
+    loss.backward()
+    optimizer.step()
+
+    total_loss = losses.detach().sum().item()
+    correct = logits.detach().argmax(dim=1) == target_batch
+    num_correct = correct.sum().item()
+    num_examples = target_batch.size(0)
+
+    return BatchMetrics(total_loss, num_correct, num_examples)
+
+@torch.inference_mode()
+def evaluate_model(model: nn.Module, loss_fn: nn.Module, loader: DataLoader) -> TestMetrics:
+    model.eval()
+
+    total_loss = 0.0
+    num_correct = 0
+    num_examples = 0
+
+    for input_batch, target_batch in loader:
+        logits = model(input_batch)
+        losses = loss_fn(logits, target_batch)
+
+        total_loss += losses.sum().item()
+        correct = logits.argmax(dim=1) == target_batch
+        num_correct += correct.sum().item()
+        num_examples += target_batch.size(0)
+
+    return TestMetrics(
+        loss=total_loss / num_examples,
+        accuracy=num_correct / num_examples,
+    )
