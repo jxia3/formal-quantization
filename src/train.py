@@ -1,4 +1,6 @@
+import dataclasses
 from dataclasses import dataclass
+import json
 import torch
 from torch import nn, Generator
 from torch.optim import Adam, Optimizer
@@ -7,9 +9,11 @@ from torch.utils.data import DataLoader
 
 from config import (
     Architecture,
-    LEARNING_RATES,
+    INITIAL_LEARNING_RATE,
     L2_REGULARIZATION,
+    MODELS_DIRECTORY,
     NUM_EPOCHS,
+    TERMINAL_LEARNING_RATE,
     TEST_BATCH_SIZE,
     TRAIN_BATCH_SIZE,
 )
@@ -44,7 +48,8 @@ def run(arch: Architecture, dataset: Dataset, seed: int, verbose: bool = True):
     if verbose:
         loss = result.test_metrics.loss
         accuracy = result.test_metrics.accuracy
-        print(f"Trained model {arch.name} (loss={loss:.3g}, accuracy={accuracy:.3g})", flush=True)
+        print(f"Trained {arch.name} (seed={seed}, loss={loss:.3g}, accuracy={accuracy:.3g})", flush=True)
+    save_result(arch, seed, result)
 
 def train_model(arch: Architecture, dataset: Dataset, seed: int) -> TrainResult:
     torch.manual_seed(seed)
@@ -106,13 +111,13 @@ def create_model(arch: Architecture) -> nn.Module:
 def create_optimizer(model: nn.Module) -> tuple[Optimizer, LRScheduler]:
     optimizer = Adam(
         params=model.parameters(),
-        lr=LEARNING_RATES[0],
+        lr=INITIAL_LEARNING_RATE,
         weight_decay=L2_REGULARIZATION,
     )
     scheduler = CosineAnnealingLR(
         optimizer=optimizer,
         T_max=NUM_EPOCHS,
-        eta_min=LEARNING_RATES[1],
+        eta_min=TERMINAL_LEARNING_RATE,
     )
     return (optimizer, scheduler)
 
@@ -160,3 +165,12 @@ def evaluate_model(model: nn.Module, loss_fn: nn.Module, loader: DataLoader) -> 
         loss=total_loss / num_examples,
         accuracy=num_correct / num_examples,
     )
+
+def save_result(arch: Architecture, seed: int, result: TrainResult) -> None:
+    directory = MODELS_DIRECTORY / arch.name / f"seed_{seed}"
+    torch.save(result.model.state_dict(), directory / "model.pt")
+    metrics = {
+        "train": [dataclasses.asdict(epoch) for epoch in result.train_metrics],
+        "test": dataclasses.asdict(result.test_metrics),
+    }
+    (directory / "metrics.json").write_text(json.dumps(metrics, indent=2))
