@@ -1,6 +1,7 @@
 import dataclasses
 from dataclasses import dataclass
 import json
+from pathlib import Path
 import torch
 from torch import nn, Generator
 from torch.optim import Adam, Optimizer
@@ -44,12 +45,14 @@ class TrainResult:
     test_metrics: TestMetrics
 
 def run(arch: Architecture, dataset: Dataset, seed: int, verbose: bool = True):
+    directory = MODELS_DIRECTORY / arch.name / f"seed_{seed}"
+    directory.mkdir(parents=True, exist_ok=True)
     result = train_model(arch, dataset, seed)
     if verbose:
         loss = result.test_metrics.loss
         accuracy = result.test_metrics.accuracy
-        print(f"Trained {arch.name} (seed={seed}, loss={loss:.3g}, accuracy={accuracy:.3g})", flush=True)
-    save_result(arch, seed, result)
+        print(f"Trained {arch.name} (seed={seed}, loss={loss:.6g}, accuracy={accuracy:.3%})", flush=True)
+    save_result(result, directory)
 
 def train_model(arch: Architecture, dataset: Dataset, seed: int) -> TrainResult:
     torch.manual_seed(seed)
@@ -166,8 +169,7 @@ def evaluate_model(model: nn.Module, loss_fn: nn.Module, loader: DataLoader) -> 
         accuracy=num_correct / num_examples,
     )
 
-def save_result(arch: Architecture, seed: int, result: TrainResult) -> None:
-    directory = MODELS_DIRECTORY / arch.name / f"seed_{seed}"
+def save_result(result: TrainResult, directory: Path) -> None:
     torch.save(result.model.state_dict(), directory / "model.pt")
     metrics = {
         "train": [dataclasses.asdict(epoch) for epoch in result.train_metrics],
