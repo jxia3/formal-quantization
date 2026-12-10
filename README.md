@@ -45,7 +45,7 @@ theorem bound_holds
 ```
 
 This certifies that the maximum difference in any output coordinate between the original and quantized neural
-networks is less than a rational upper bound. The project represents weights and activations using rationals,
+networks is at most a rational upper bound. The project represents weights and activations using rationals,
 which approximate floating point numbers, for simplicity. A key condition is that the proof is valid over a
 particular input domain, which is reasonable for neural networks because input features are typically
 normalized to be within well-defined ranges.
@@ -117,9 +117,9 @@ Each layer implements a specific forward operation that is then passed as input 
 ## Bound propagation framework
 
 The implemented verification algorithms all carry a bound state through a neural network architecture to
-derive a final bound. In particular, each layer is associated with a propagation function that takes in a
-state and bound proposition and returns an updated state and bound proposition that holds for inputs processed
-by the layer. This can be elegantly expressed in terms of a common framework that defines these components:
+derive a final bound. In particular, each layer is associated with a propagation function and theorem that
+takes in a state and bound proposition and returns an updated version that holds for inputs processed by the
+layer. This can be elegantly expressed in terms of a common framework that defines these components:
 
 ```lean
 structure BoundPropagation (Context : Type) (State : ℕ → Type) where
@@ -218,6 +218,34 @@ def ActivationBound.Holds
     |original d| ≤ bound.magnitude d ∧
     |original d - quantized d| ≤ bound.error d
 ```
+
+At the input layer, the magnitude is initialized with the magnitude of the input domain, and the error is
+zero. The verifier tracks magnitudes along with errors because in linear layers, the error between the
+original and quantized weights is scaled by the input activation magnitude. More formally, let $W$ and $b$ be
+weights and biases, where $\hat{W}$ and $\hat{b}$ are quantized. Let $x$ be an input vector, and let $\hat{x}$
+be a quantized approximation with errors carried over from previous layers. The difference between original
+and quantized outputs is:
+
+```math
+\begin{aligned}
+(Wx + b) - (\hat{W} \hat{x} + \hat{b}) &= (Wx + b) - (\hat{W} \hat{x} + \hat{b}) + \hat{W} x - \hat{W} x \\
+  &= Wx - \hat{W} x + \hat{W} x - \hat{W} \hat{x} + b - \hat{b} \\
+  &= (W - \hat{W}) x + \hat{W} (x - \hat{x}) + (b - \hat{b})
+\end{aligned}
+```
+
+This key equation reveals the three sources of error propagation: error in the weights, error in the
+activations, and error in the biases. The activation magnitude verifier uses this equation almost directly.
+Let $M$ and $E$ be the magnitudes and errors before a linear layer, then the update equation is:
+
+```math
+  M' = |W| M + |b| \\
+  E' = |W - \hat{W}| M + |\hat{W}| E + |b - \hat{b}|
+```
+
+Because ReLU does not increase the magnitude of its input, the verifier simply carries over existing bounds
+for ReLU layers. Then, routine algebraic arguments are used to prove that these linear and ReLU update rules
+are correct. The final rational bound is the maximum absolute error in the final layer.
 
 ## Activation interval verifier
 
