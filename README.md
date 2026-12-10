@@ -270,6 +270,30 @@ def ActivationBound.Holds
   (original - quantized).Bounded bound.errorLower bound.errorUpper
 ```
 
+The activation bounds are directly initialized with the lower and upper bounds in the input domain, and the
+error bounds are initialized at zero. In linear layers, the key update rule is preserved for both lower and
+upper bounds, except that negative weights reverse an interval's endpoints. As an example, let $w$ and $x$ be
+scalar activations and weights, and let $l$ and $u$ be scalar upper bounds, then:
+
+```math
+l \le x \le u \to \min(wl, wu) \le wx \le \max(wl, wu)
+```
+
+The minimum and maximum functions account for sign flips. The verifier uses this equation along with
+appropriate accounting for biases to update magnitudes and errors. Propagating ReLU is straightforward and
+more accurate than the magnitude verifier: ReLU can be directly applied to the activation endpoints, and the
+error can be updated based on where the endpoints lie relative to the stable ReLU phases below or above zero.
+Let $x$ and $\hat{x}$ be scalar original and quantized activations with $e = x - \hat{x}$ as the error, then:
+
+```math
+e' = \text{ReLU}(x) - \text{ReLU}(\hat{x}) = \text{ReLU}(x) - \text{ReLU}(x - e)
+```
+
+Intuitively, this update rule allows the error to decrease if the endpoints include the region where ReLU is
+inactive, because in that region, all outputs are zero. Again, the verifier proves both linear and ReLU update
+rules using routine algebra. Because intervals are more granular than absolute magnitudes, the bounds produced
+by the activation interval verifier are more precise than those produced by the magnitude bound verifier.
+
 ## Symbolic bound verifier
 
 The third verifier takes the idea of interval bounds and extends it to interval bounds that depend on the
