@@ -53,7 +53,7 @@ def run(arch: Architecture, dataset: Dataset, seed: int, verbose: bool = True) -
     directory.mkdir(parents=True, exist_ok=True)
 
     if verbose:
-        print(f"Starting to train {arch.name} (seed={seed})")
+        print(f"Starting to train {arch.name} (seed={seed})", flush=True)
     result = train_model(arch, dataset, seed)
     if verbose:
         loss = result.test_metrics.loss
