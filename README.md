@@ -1,9 +1,9 @@
 # Formal quantization
 
 Neural networks are commonly quantized after training by rounding their weights to lower-precision numerical
-formats to reduce the amount of compute and memory needed for inference while retaining reasonable accuracy.
-Typically, the accuracy and output error of a quantized neural network are empirically compared with the
-original neural network on a test dataset. However, this process is heuristic and does not provide formal
+formats, which reduces the amount of compute and memory needed for inference while retaining reasonable
+accuracy. Typically, the accuracy and output error of a quantized neural network are empirically compared with
+the original neural network on a test dataset. However, this process is heuristic and does not provide formal
 guarantees. This project builds a Lean library that formally certifies output error bounds between original
 and quantized neural networks. Specifically, given a neural network architecture, original and quantized
 parameters approximated as rational matrices, and an input region, the library calculates a rational error
