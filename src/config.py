@@ -5,6 +5,7 @@ from pathlib import Path
 DATA_DIRECTORY = Path("artifacts") / "data"
 MODELS_DIRECTORY = Path("artifacts") / "models"
 SEEDS: list[int] = [0, 1, 2]
+WORKER_THREADS: int = 1
 NUM_WORKERS: int = 8
 
 INPUT_SIZE: int = 28 * 28

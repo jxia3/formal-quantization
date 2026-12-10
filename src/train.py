@@ -17,6 +17,7 @@ from config import (
     TERMINAL_LEARNING_RATE,
     TEST_BATCH_SIZE,
     TRAIN_BATCH_SIZE,
+    WORKER_THREADS,
 )
 from data import Dataset
 
@@ -44,14 +45,21 @@ class TrainResult:
     train_metrics: list[TrainMetrics]
     test_metrics: TestMetrics
 
+def configure() -> None:
+    torch.set_num_threads(WORKER_THREADS)
+
 def run(arch: Architecture, dataset: Dataset, seed: int, verbose: bool = True) -> None:
     directory = MODELS_DIRECTORY / arch.name / f"seed_{seed}"
     directory.mkdir(parents=True, exist_ok=True)
+
+    if verbose:
+        print(f"Starting to train {arch.name} (seed={seed})")
     result = train_model(arch, dataset, seed)
     if verbose:
         loss = result.test_metrics.loss
         accuracy = result.test_metrics.accuracy
         print(f"Trained {arch.name} (seed={seed}, loss={loss:.6g}, accuracy={accuracy:.3%})", flush=True)
+
     save_result(result, directory)
 
 def train_model(arch: Architecture, dataset: Dataset, seed: int) -> TrainResult:

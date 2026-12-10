@@ -8,7 +8,7 @@ from typing import Callable
 
 def run_training():
     dataset = data.load_data()
-    with ProcessPoolExecutor(max_workers=NUM_WORKERS) as executor:
+    with ProcessPoolExecutor(max_workers=NUM_WORKERS, initializer=train.configure) as executor:
         futures = [
             executor.submit(train.run, arch, dataset, seed)
             for arch in ARCHITECTURES for seed in SEEDS
