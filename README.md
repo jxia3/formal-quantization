@@ -100,9 +100,9 @@ by the layer. This can be elegantly expressed in terms of a common framework tha
 structure BoundPropagation (Context : Type) (State : ℕ → Type) where
 ```
 
-The type is parameterized by a context, which each verifier can define to contain the information they need,
-and a state, which is a type parameterized by a vector dimension to represent different layer sizes. Given a
-state, each verifier proves that a certain predicate holds:
+The framework structure is parameterized by a context, which each verifier can define to contain the
+information they need, and a state, which is a type parameterized by a vector dimension to represent different
+layer sizes. Given a state, each verifier proves that a certain predicate holds:
 
 ```lean
 Holds
