@@ -176,6 +176,24 @@ With this framework, each verifier can reuse the composition logic and proofs to
 
 ## Activation magnitude verifier
 
+The first verifier bounds the absolute magnitude of activations and errors, using the definitions of how each
+layer processes its input to compute updated bounds. The verifier state contains these bounds as vectors, and
+a simple proposition expresses the bounds:
+
+```lean
+structure ActivationBound (length : ℕ) where
+  magnitude : Vec length
+  error : Vec length
+
+def ActivationBound.Holds
+    {length : ℕ}
+    (bound : ActivationBound length)
+    (original quantized : Vec length) : Prop :=
+  ∀ d : Fin length,
+    |original d| ≤ bound.magnitude d ∧
+    |original d - quantized d| ≤ bound.error d
+```
+
 ## Activation interval verifier
 
 ## Symbolic bound verifier
