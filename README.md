@@ -19,13 +19,83 @@ empirical study validates that the bounds are non-trivial and compares them with
 
 # Lean verification
 
+The project implements three separate verifiers for quantization error bounds: activation magnitude,
+activation interval, and symbolic bound. Each algorithm initializes a bound state at the input layer of an
+architecture and calculates how each subsequent layer changes the bounds, deriving a final state at the output
+layer. To abstract common logic, the project implements a bound propagation framework and a series of
+numerical theorems used by all the verifiers.
+
+## Neural network definition
+
+Neural network architectures and parameters are represented using separate inductive types with parameters
+structured around an architecture. This allows instantiating an architecture with different parameters and
+enforcing using dependent types that layer input and output shapes match. Architectures are represented using
+a linked list of layers:
+
+```lean
+inductive Architecture : ℕ → ℕ → Type where
+  | empty (length : ℕ) : Architecture length length
+  | linear
+      (inputDim outputDim : ℕ)
+      {finalDim : ℕ}
+      (rest : Architecture outputDim finalDim) :
+    Architecture inputDim finalDim
+  | relu
+      {length finalDim : ℕ}
+      (rest : Architecture length finalDim) :
+    Architecture length finalDim
+```
+
+Each layer type has a separate constructor with the input and output dimensions of the layer. The empty
+constructor is at the end of the list and represents a no-op layer. Then, the parameters inductive type simply
+wraps the architecture type with concrete weights in each layer:
+
+```lean
+inductive Parameters :
+    {inputDim outputDim : ℕ} →
+    Architecture inputDim outputDim → Type where
+  | empty {length : ℕ} : Parameters (Architecture.empty length)
+  | linear
+      {inputDim outputDim finalDim : ℕ}
+      {restArch : Architecture outputDim finalDim}
+      (layer : Linear inputDim outputDim)
+      (restParams : Parameters restArch) :
+    Parameters (Architecture.linear inputDim outputDim restArch)
+  | relu
+      {length finalDim : ℕ}
+      {restArch : Architecture length finalDim}
+      (restParams : Parameters restArch) :
+    Parameters (Architecture.relu restArch)
+```
+
+The parameter constructors invoke the corresponding architecture constructors to enforce that the layers are
+well-formed and actually follow the architecture. For simplicity, the project only models linear neural
+networks with ReLU activations, so only linear layers have weight and bias matrices. This design could be
+easily extended to other layers by adding constructors to these inductive types. Once the parameters type is
+defined, neural network evaluation is very easy to define:
+
+```lean
+def Parameters.forward
+    {inputDim outputDim : ℕ}
+    {arch : Architecture inputDim outputDim}
+    (params : Parameters arch)
+    (input : Vec inputDim) : Vec outputDim :=
+  match params with
+  | Parameters.empty => input
+  | Parameters.linear layer restParams =>
+      restParams.forward (layer.forward input)
+  | Parameters.relu restParams => restParams.forward (Vec.relu input)
+```
+
+Each layer implements a specific forward operation that is then passed as input to the rest of the network.
+
 ## Bound propagation framework
 
-## Magnitude verifier
+## Activation magnitude verifier
 
-## Interval verifier
+## Activation interval verifier
 
-## Symbolic verifier
+## Symbolic bound verifier
 
 # Empirical study
 
