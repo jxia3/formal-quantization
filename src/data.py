@@ -12,10 +12,12 @@ class Dataset:
 
 def load_data() -> Dataset:
     train_data = MNIST(root=DATA_DIRECTORY, train=True, download=True)
-    test_data = MNIST(root=DATA_DIRECTORY, train=False, download=True)
     train_dataset = create_dataset(train_data)
-    test_dataset = create_dataset(test_data)
-    return Dataset(train_dataset, test_dataset)
+    return Dataset(train_dataset, load_test_data())
+
+def load_test_data() -> TensorDataset:
+    test_data = MNIST(root=DATA_DIRECTORY, train=False, download=True)
+    return create_dataset(test_data)
 
 def create_dataset(mnist: MNIST) -> TensorDataset:
     images = mnist.data.to(dtype=torch.float32)

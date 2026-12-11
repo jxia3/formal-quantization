@@ -1,0 +1,15 @@
+{
+  "seconds": 1990.7114364,
+  "build_seconds": 2.6418079000000034,
+  "workers": 8,
+  "timeout_seconds": 300,
+  "certificate_timeout_seconds": 600,
+  "rounding_gap_relative_tolerance": 0.01,
+  "outcomes": {
+    "ok": 252,
+    "timeout": 0,
+    "error": 0,
+    "certified": 84,
+    "uncertified": 0
+  }
+}

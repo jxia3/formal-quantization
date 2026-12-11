@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import torch
-from torch import nn, Generator
+from torch import Generator, nn
 from torch.optim import Adam, Optimizer
 from torch.optim.lr_scheduler import CosineAnnealingLR, LRScheduler
 from torch.utils.data import DataLoader
