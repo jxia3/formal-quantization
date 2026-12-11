@@ -1,10 +1,11 @@
 from concurrent.futures import ProcessPoolExecutor
 import sys
-
-from config import ARCHITECTURES, NUM_WORKERS, SEEDS
-import data
-import train
 from typing import Callable
+
+from config import Quantization, ARCHITECTURES, NUM_WORKERS, SEEDS
+import data
+import quantize
+import train
 
 def run_training():
     dataset = data.load_data()
@@ -16,8 +17,13 @@ def run_training():
         for future in futures:
             future.result()
 
+def run_quantization():
+    for arch in ARCHITECTURES:
+        quantize.run(arch, list(Quantization))
+
 OPERATIONS: dict[str, Callable[[], None]] = {
     "train": run_training,
+    "quantize": run_quantization,
 }
 
 if __name__ == "__main__":
