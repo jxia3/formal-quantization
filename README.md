@@ -8,7 +8,15 @@ guarantees. This project builds a Lean library that formally certifies output er
 and quantized neural networks. Specifically, given a neural network architecture, original and quantized
 parameters approximated as rational matrices, and an input region, the library calculates a rational error
 bound and certifies that the maximum absolute difference in each output coordinate falls within the bound. An
-empirical study validates that the bounds are non-trivial and compares them with measured accuracy and error.
+empirical study compares the formal bounds with measured accuracy and error.
+
+After conducting experiments, the main takeway is that verifying quantization errors in the framework
+presented has several foundational issues. The largest issue is that guarantees can only be proven for
+well-specified neural network input domains, and broad input domains include pathological data points that are
+not part of a realistic data distribution, which inflates estimated errors. Furthermore, trying to model the
+data distribution in the specification is unrealistic and somewhat self-defeating as this modeling problem is
+often the very goal of the machine learning problem. Other issues include errors and Lean execution times that
+explode with neural network depth, which make verification practically challenging.
 
 ## Project setup
 
@@ -358,4 +366,108 @@ bounds as affine expressions allows this verifier to achieve far better bounds t
 
 # Empirical study
 
+To evaluate the verified quantization error bounds, the empirical study trains neural networks with varying
+widths and depths on the classic [MNIST digit classification](https://en.wikipedia.org/wiki/MNIST_database)
+task. Then, these models are quantized using several methods, ranging from high precision and memory to low
+precision and memory, to compare how close the verified bounds are to empirical bounds evaluated using sampled
+points from the dataset. The Lean executable is configured to accept the original and quantized weights as
+JSON files to calculate a numeric bound.
+
+In particular, the neural network architectures tested are:
+- Linear: a single affine transformation of the input that directly predicts the output.
+- 64, 64 x 64, 64 x 64 x 64: one, two, and three hidden layers with 64 neurons each.
+- 128, 128 x 128, 128 x 128 x 128: one, two, and three hidden layers with 128 neurons each.
+
+The neural networks are trained using FP32 (32-bit floating point precision). The main quantization method
+tested is rounding the weights to FP16 (16-bit floating point precision), which halves the memory needed to
+store the weights. To match production settings, intermediate activations are also evaluated at the lower
+precision, which deviates from the Lean assumption that all values are exact rationals. Other quantization
+methods tested are FP8 (8-bit floating point), INT8 (8-bit integer), and INT4 (4-bit integer). All methods are
+evaluated on and averaged over three seeds to account for random variations.
+
+## Quantization error and accuracy
+
+The first plot displays the absolute differences in outputs between the original and quantized neural networks
+on the MNIST test set. The right magenta, green, and yellow bars display the formally verified error for each
+verification method. For all the networks, the magnitude bound verifier produces the loosest bound, the
+interval bound verifier produces a better bound, and the symbolic bound verifier produces the best bound. This
+is because the symbolic verifier accounts for correlations between activations, which allows certain errors to
+cancel during the propagation process.
+
+The left turquoise bar measures the mean difference between the original and quantized neural networks. In all
+cases, the empirical error is far lower than the best verified error. A partial explanation is that the
+verifiers conservatively propagate errors which compounds them with depth, leaving the deepest neural networks
+with almost vacuous bounds. However, in the linear case, the bounds should be exact. The deeper issue is that
+the input domain of $[0, 1]^{28 \cdot 28}$ does not model the distribution of hand-drawn digits that the MNIST
+dataset contains, and there exist data points that look like random noise that produce large errors. Indeed,
+this domain mismatch is a severe limitation of many efforts to formally verify neural networks.
+
+To validate this hypothesis, the data points within the domain that maximize the error can be approximately
+discovered using gradient-based search. At a high level, the neural networks can be differentiated to find the
+directions in the input space that maximize error. In the first plot, the left orange and blue bars display
+the errors measured at these points, where quantized search is evaluated using quantized activations and exact
+search is evaluated using high-precision FP64 (64-bit floating point) activations. While quantized activations
+are used in production, they significantly differ from the exact rational activations implemented in the
+verifier, producing errors that surpass the formal bounds. The exact search method confirms that there exist
+pathological data points that have high error yet satisfy the bounds, and that the linear bounds are exact.
+
+The second plot displays the classification accuracy of each of the architectures and quantization methods on
+the MNIST test set. Surprisingly, quantization does not significantly affect the accuracy, even for the
+representations that use very coarse numerical approximations. One explanation could be that the original
+model achieves such a high accuracy with confident predictions, and small deviations in the outputs do not
+change most of the predictions. This also demonstrates the practical effectiveness of quantization for
+retaining performance while significantly saving compute and memory.
+
+![FP16 quantization error](artifacts/plots/fp16_error.png)
+
+![MNIST classification error](artifacts/plots/classification_error.png)
+
+![FP16 search examples](artifacts/plots/fp16_search_examples.png)
+
+## Additional quantization methods
+
+The other quantization methods tested are:
+- FP8 (8-bit floating point): Scale by the largest magnitude, round to FP8, and rescale during inference.
+- INT8 (8-bit integer): Scale weights by their largest magnitude and activations by their range, round to
+integers, and rescale during inference.
+- INT4 (4-bit integer): Scale each weight group by its largest magnitude and activations by their range,
+round to 4-bit weights and 8-bit activations, and rescale during inference.
+
+These methods compact the model more than FP16 and therefore incur larger numerical errors, but surprisingly
+the error rate on the classification task remains roughly the same, which could be because the original models
+already achieve such a high accuracy and predict the correct label with an overwhelming margin most of the
+time. The difference between the verified and empirical error behaves the same as FP16.
+
+![FP8 quantization error](artifacts/plots/fp8_error.png)
+
+![INT8 quantization error](artifacts/plots/int8_error.png)
+
+![INT4 quantization error](artifacts/plots/int4_error.png)
+
+## Verification runtime
+
+For more complex verification methods, running Lean to verify neural networks quickly becomes impractical, at
+least within the rational arithmetic framework that the project is built around. Fraction numerators and
+denominators increase to unreasonable sizes at deeper layers, which dramatically slows down computation. To
+address this, the symbolic verifier uses several advanced optimizations including caching intermediate values
+and rounding coefficients to a $2^{-32}$ grid. These optimizations are verified with respect to the original
+implementation.
+
+![FP16 runtime](artifacts/plots/fp16_runtime.png)
+
+![FP8 runtime](artifacts/plots/fp8_runtime.png)
+
+![INT8 runtime](artifacts/plots/int8_runtime.png)
+
+![INT4 runtime](artifacts/plots/int4_runtime.png)
+
 # LLM Usage
+
+For the Lean component, I crafted all the definitions and the verification framework. Many of the tedious
+proof details were generated using LLMs because they are not the main purpose of the project. I also often
+spent time refining LLM outputs after discovering repeated logic that could be extracted into theorems or
+moved to the core framework. For the empirical study, I set up the task definitions and core training logic.
+The quantization, evaluation, and verification components were LLM-generated to reduce time-consuming
+implementation work. In particular, I used an LLM to implement many optimizations to the Lean verification
+framework to enable verifying larger neural networks in a reasonable amount of wall time. These optimizations
+are proved to be correct to a certain extent relative to my original bound theorems.
